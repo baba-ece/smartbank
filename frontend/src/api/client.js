@@ -34,10 +34,15 @@ apiClient.interceptors.response.use(
 );
 
 export const extractError = (err, fallback = 'Operation failed') => {
-  if (err?.response?.data?.message) {
-    return err.response.data.message;
+  const resData = err?.response?.data;
+  if (resData?.errorCode === 'VALIDATION_ERROR' && resData?.data && typeof resData.data === 'object') {
+    const details = Object.values(resData.data).filter(Boolean).join(' • ');
+    if (details) return details;
   }
-  if (err?.response?.status >= 500 && typeof err?.response?.data !== 'object') {
+  if (resData?.message) {
+    return resData.message;
+  }
+  if (err?.response?.status >= 500 && typeof resData !== 'object') {
     return 'Unable to reach the SmartBank backend on port 8080. Please start the Spring Boot backend.';
   }
   return err?.message || fallback;

@@ -19,11 +19,14 @@ import java.time.LocalDate;
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+    private static final String DEMO_CUSTOMER_PASSWORD = "Customer@123";
 
     private final UserRepository userRepository;
-    private final AdminUserRepository adminUserRepository;
+    private final AdminRepository adminRepository;
+    private final BankRepository bankRepository;
+    private final AccountTypeConfigRepository accountTypeConfigRepository;
     private final CustomerRepository customerRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final AtmCardRepository atmCardRepository;
     private final TransactionRepository transactionRepository;
     private final BeneficiaryRepository beneficiaryRepository;
@@ -33,9 +36,11 @@ public class DataSeeder implements CommandLineRunner {
 
     public DataSeeder(
             UserRepository userRepository,
-            AdminUserRepository adminUserRepository,
+            AdminRepository adminRepository,
+            BankRepository bankRepository,
+            AccountTypeConfigRepository accountTypeConfigRepository,
             CustomerRepository customerRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             AtmCardRepository atmCardRepository,
             TransactionRepository transactionRepository,
             BeneficiaryRepository beneficiaryRepository,
@@ -43,9 +48,11 @@ public class DataSeeder implements CommandLineRunner {
             BankAnnouncementRepository announcementRepository,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
-        this.adminUserRepository = adminUserRepository;
+        this.adminRepository = adminRepository;
+        this.bankRepository = bankRepository;
+        this.accountTypeConfigRepository = accountTypeConfigRepository;
         this.customerRepository = customerRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.atmCardRepository = atmCardRepository;
         this.transactionRepository = transactionRepository;
         this.beneficiaryRepository = beneficiaryRepository;
@@ -57,30 +64,31 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        Bank defaultBank = seedDefaultBank();
+        seedAccountTypeConfigs();
+
         if (userRepository.count() > 0) {
             return;
         }
         log.info("Seeding initial SmartBank demo accounts and announcements...");
 
-        // Admin user
-        User adminUser = new User();
-        adminUser.setUsername("ADMIN001");
-        adminUser.setEmail("admin@smartbank.edu");
-        adminUser.setPasswordHash(passwordEncoder.encode("Admin@123"));
-        adminUser.setRole(Role.ADMIN);
-        adminUser = userRepository.save(adminUser);
-
-        AdminUser adminProfile = new AdminUser();
-        adminProfile.setUser(adminUser);
-        adminProfile.setEmployeeId("ADMIN001");
-        adminProfile.setFullName("Rajesh Kulkarni");
-        adminProfile.setDepartment("Digital Banking Risk & Ops");
-        adminProfile.setDesignation("Chief Operations Administrator");
-        adminUserRepository.save(adminProfile);
+        // Admin user (multilevel inheritance: User -> BankEmployee -> Admin)
+        Admin admin = new Admin();
+        admin.setUsername("ADMIN001");
+        admin.setEmail("admin@smartbank.edu");
+        admin.setPasswordHash(passwordEncoder.encode("Admin@123"));
+        admin.setFullName("Rajesh Kulkarni");
+        admin.setRole(Role.ADMIN);
+        admin.setEmployeeId("ADMIN001");
+        admin.setDepartment("Digital Banking Risk & Ops");
+        admin.setDesignation("Chief Operations Administrator");
+        admin.setBank(defaultBank);
+        adminRepository.save(admin);
 
         // Customer 1
         Customer c1 = createCustomerWithAccount(
-                "SB100001", "aarav.sharma@smartbank.edu", "Customer@123",
+                defaultBank,
+                "SB100001", "aarav.sharma@smartbank.edu",
                 "Aarav Sharma", "9876543210", "42 MG Road, Bengaluru, Karnataka",
                 LocalDate.of(1998, 5, 14), "ABCDE1234F",
                 "401100001001", AccountType.SAVINGS, new BigDecimal("125400.00"),
@@ -89,8 +97,9 @@ public class DataSeeder implements CommandLineRunner {
 
         // Customer 2
         Customer c2 = createCustomerWithAccount(
-                "SB100002", "priya.nair@smartbank.edu", "Customer@123",
-                "Priya Nair", "9123456789", "18 Marine Drive, Kochi, Kerala",
+                defaultBank,
+                "SB100002", "priya.nair@smartbank.edu",
+                "Priya Nair", "9123456789", "18 Marine Drive, Ernakulam, Kerala",
                 LocalDate.of(1999, 9, 22), "FGHIJ5678K",
                 "401100001002", AccountType.CURRENT, new BigDecimal("84200.00"),
                 "4532000010001002", "4321"
@@ -123,66 +132,111 @@ public class DataSeeder implements CommandLineRunner {
         log.info("SmartBank demo data seeded successfully.");
     }
 
+    private Bank seedDefaultBank() {
+        return bankRepository.findByBankCode("SMARTBANK")
+                .orElseGet(() -> bankRepository.save(new Bank(
+                        "SMARTBANK",
+                        "SmartBank Digital",
+                        "SMRT",
+                        "SmartBank Digital Tower, MG Road, Bengaluru, Karnataka",
+                        "support@smartbank.edu"
+                )));
+    }
+
+    private void seedAccountTypeConfigs() {
+        seedConfigIfMissing(
+                AccountType.SAVINGS, "Savings Account",
+                SavingsAccount.DEFAULT_MIN_BALANCE, SavingsAccount.DEFAULT_INTEREST_RATE,
+                SavingsAccount.DEFAULT_WITHDRAWAL_LIMIT, SavingsAccount.DEFAULT_TRANSFER_LIMIT,
+                BigDecimal.ZERO,
+                "Personal savings account with INR 1,000 minimum balance and 4.00% p.a. interest."
+        );
+        seedConfigIfMissing(
+                AccountType.CURRENT, "Current Account",
+                BigDecimal.ZERO, BigDecimal.ZERO,
+                CurrentAccount.DEFAULT_WITHDRAWAL_LIMIT, CurrentAccount.DEFAULT_TRANSFER_LIMIT,
+                CurrentAccount.DEFAULT_OVERDRAFT_LIMIT,
+                "Business current account with INR 25,000 overdraft facility and elevated daily limits."
+        );
+        seedConfigIfMissing(
+                AccountType.SALARY, "Salary Account",
+                BigDecimal.ZERO, SalaryAccount.DEFAULT_INTEREST_RATE,
+                SalaryAccount.DEFAULT_WITHDRAWAL_LIMIT, SalaryAccount.DEFAULT_TRANSFER_LIMIT,
+                BigDecimal.ZERO,
+                "Zero-balance privilege salary account earning 3.50% p.a. interest."
+        );
+    }
+
+    private void seedConfigIfMissing(
+            AccountType code, String displayName,
+            BigDecimal minBalance, BigDecimal interestRate,
+            BigDecimal withdrawalLimit, BigDecimal transferLimit,
+            BigDecimal overdraftLimit, String description) {
+        if (accountTypeConfigRepository.findByCode(code).isEmpty()) {
+            accountTypeConfigRepository.save(new AccountTypeConfig(
+                    code, displayName, minBalance, interestRate,
+                    withdrawalLimit, transferLimit, overdraftLimit, description
+            ));
+        }
+    }
+
     private Customer createCustomerWithAccount(
-            String customerId, String email, String rawPassword,
+            Bank bank,
+            String customerId, String email,
             String fullName, String phone, String address,
             LocalDate dob, String pan,
             String accountNumber, AccountType type, BigDecimal balance,
             String cardNumber, String rawPin) {
-        User user = new User();
-        user.setUsername(customerId);
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        user.setRole(Role.CUSTOMER);
-        user = userRepository.save(user);
-
         Customer customer = new Customer();
-        customer.setUser(user);
-        customer.setCustomerId(customerId);
+        customer.setUsername(customerId);
+        customer.setEmail(email);
+        customer.setPasswordHash(passwordEncoder.encode(DEMO_CUSTOMER_PASSWORD));
         customer.setFullName(fullName);
+        customer.setRole(Role.CUSTOMER);
+        customer.setCustomerId(customerId);
         customer.setPhone(phone);
         customer.setAddress(address);
         customer.setDateOfBirth(dob);
         customer.setPanNumber(pan);
+        customer.setBank(bank);
         customer = customerRepository.save(customer);
 
-        BankAccount account = new BankAccount();
-        account.setCustomer(customer);
-        account.setAccountNumber(accountNumber);
-        account.setAccountType(type);
-        account.setBalance(balance);
+        AccountTypeConfig config = accountTypeConfigRepository.findByCode(type).orElse(null);
+        Account account = AccountFactory.createAccount(type, customer, accountNumber, balance, null, config);
         account.setStatus(AccountStatus.ACTIVE);
-        account = bankAccountRepository.save(account);
+        account = accountRepository.save(account);
 
         AtmCard card = new AtmCard();
         card.setAccount(account);
         card.setCardNumber(cardNumber);
         card.setCardHolderName(fullName.toUpperCase());
         card.setExpiryDate("12/31");
-        card.setPinHash(passwordEncoder.encode(rawPin));
-        card.setPinSet(true);
-        card.setCardStatus(CardStatus.ACTIVE);
+        card.updateEncodedPin(passwordEncoder.encode(rawPin));
         atmCardRepository.save(card);
 
-        Transaction initial = new Transaction();
-        initial.setTransactionRef("SBSEED" + accountNumber.substring(8));
-        initial.setAccount(account);
-        initial.setTransactionType(TransactionType.DEPOSIT);
-        initial.setDirection(TransactionDirection.CREDIT);
-        initial.setAmount(balance);
-        initial.setBalanceAfter(balance);
-        initial.setRemarks("Opening Account Balance");
-        initial.setChannel(TransactionChannel.WEB);
-        initial.setStatus(TransactionStatus.SUCCESS);
+        DepositTransaction initial = createOpeningTransaction(account, accountNumber, balance);
         transactionRepository.save(initial);
 
         Notification welcome = new Notification();
-        welcome.setUser(user);
+        welcome.setUser(customer);
         welcome.setTitle("Welcome to SmartBank Digital");
         welcome.setMessage("Your " + type + " account (" + accountNumber + ") and ATM card are active.");
         welcome.setCategory(NotificationCategory.SYSTEM);
         notificationRepository.save(welcome);
 
         return customer;
+    }
+
+    private DepositTransaction createOpeningTransaction(Account account, String accountNumber, BigDecimal balance) {
+        DepositTransaction initial = new DepositTransaction();
+        initial.setTransactionRef("SBSEED" + accountNumber.substring(8));
+        initial.setAccount(account);
+        initial.setAmount(balance);
+        initial.setBalanceAfter(balance);
+        initial.setRemarks("Opening Account Balance");
+        initial.setChannel(TransactionChannel.WEB);
+        initial.setStatus(TransactionStatus.SUCCESS);
+        initial.generateReceipt("WEB-PORTAL");
+        return initial;
     }
 }

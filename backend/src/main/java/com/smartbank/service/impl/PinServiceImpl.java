@@ -3,8 +3,8 @@ package com.smartbank.service.impl;
 import com.smartbank.dto.atm.CardStatusDto;
 import com.smartbank.dto.atm.ChangePinRequest;
 import com.smartbank.dto.atm.SetPinRequest;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.AtmCard;
-import com.smartbank.entity.BankAccount;
 import com.smartbank.entity.Customer;
 import com.smartbank.entity.User;
 import com.smartbank.enums.CardStatus;
@@ -13,8 +13,8 @@ import com.smartbank.exception.BadRequestException;
 import com.smartbank.exception.InvalidPinException;
 import com.smartbank.exception.PinLockedException;
 import com.smartbank.exception.ResourceNotFoundException;
+import com.smartbank.repository.AccountRepository;
 import com.smartbank.repository.AtmCardRepository;
-import com.smartbank.repository.BankAccountRepository;
 import com.smartbank.repository.CustomerRepository;
 import com.smartbank.repository.UserRepository;
 import com.smartbank.service.AuditLogService;
@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 public class PinServiceImpl implements PinService {
 
     private final AtmCardRepository atmCardRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -41,7 +41,7 @@ public class PinServiceImpl implements PinService {
 
     public PinServiceImpl(
             AtmCardRepository atmCardRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             CustomerRepository customerRepository,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
@@ -49,7 +49,7 @@ public class PinServiceImpl implements PinService {
             NotificationService notificationService,
             AuditLogService auditLogService) {
         this.atmCardRepository = atmCardRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -162,7 +162,7 @@ public class PinServiceImpl implements PinService {
     private AtmCard getCardForUser(Long userId) {
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
-        BankAccount account = bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
+        Account account = accountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Bank account not found"));
         return atmCardRepository.findByAccountId(account.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("ATM card not found"));

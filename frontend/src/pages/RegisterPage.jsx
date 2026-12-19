@@ -31,6 +31,11 @@ export default function RegisterPage() {
     try {
       const payload = {
         ...form,
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+        panNumber: form.panNumber ? form.panNumber.trim().toUpperCase() : '',
         dateOfBirth: form.dateOfBirth || null,
         initialDeposit: form.initialDeposit ? Number(form.initialDeposit) : 0
       };
@@ -102,6 +107,7 @@ export default function RegisterPage() {
               <select name="accountType" value={form.accountType} onChange={handleChange} className="input-field">
                 <option value="SAVINGS">Savings Account</option>
                 <option value="CURRENT">Current Account</option>
+                <option value="SALARY">Salary Account</option>
               </select>
             </div>
 

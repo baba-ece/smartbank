@@ -4,6 +4,10 @@ import com.smartbank.enums.CardStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * Virtual ATM Debit Card linked 1-to-1 with an Account.
+ * Encapsulates PIN lock state, failed attempts, and card activation lifecycle.
+ */
 @Entity
 @Table(name = "atm_cards", indexes = {
         @Index(name = "idx_cards_number", columnList = "card_number")
@@ -16,7 +20,7 @@ public class AtmCard extends BaseEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false, unique = true)
-    private BankAccount account;
+    private Account account;
 
     @Column(name = "card_number", nullable = false, unique = true, length = 20)
     private String cardNumber;
@@ -43,11 +47,45 @@ public class AtmCard extends BaseEntity {
     @Column(name = "card_status", nullable = false, length = 20)
     private CardStatus cardStatus = CardStatus.ACTIVE;
 
+    public boolean isPinTemporarilyLocked() {
+        return pinLockedUntil != null && pinLockedUntil.isAfter(LocalDateTime.now());
+    }
+
+    public boolean isPinLockExpired() {
+        return pinLockedUntil != null && pinLockedUntil.isBefore(LocalDateTime.now());
+    }
+
+    public int recordFailedPinAttempt(int maxPinAttempts, int pinLockMinutes) {
+        this.failedPinAttempts += 1;
+        if (this.failedPinAttempts >= maxPinAttempts) {
+            this.pinLockedUntil = LocalDateTime.now().plusMinutes(pinLockMinutes);
+            this.cardStatus = CardStatus.BLOCKED;
+        }
+        return Math.max(0, maxPinAttempts - this.failedPinAttempts);
+    }
+
+    public void resetPinLockout() {
+        this.failedPinAttempts = 0;
+        this.pinLockedUntil = null;
+        if (this.cardStatus == CardStatus.BLOCKED) {
+            this.cardStatus = CardStatus.ACTIVE;
+        }
+    }
+
+    public void updateEncodedPin(String encodedPinHash) {
+        if (encodedPinHash == null || encodedPinHash.isBlank()) {
+            throw new IllegalArgumentException("PIN hash cannot be blank");
+        }
+        this.pinHash = encodedPinHash;
+        this.pinSet = true;
+        resetPinLockout();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public BankAccount getAccount() { return account; }
-    public void setAccount(BankAccount account) { this.account = account; }
+    public Account getAccount() { return account; }
+    public void setAccount(Account account) { this.account = account; }
 
     public String getCardNumber() { return cardNumber; }
     public void setCardNumber(String cardNumber) { this.cardNumber = cardNumber; }

@@ -30,7 +30,9 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final CustomerRepository customerRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
+    private final AccountTypeConfigRepository accountTypeConfigRepository;
+    private final BankRepository bankRepository;
     private final AtmCardRepository atmCardRepository;
     private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
@@ -42,7 +44,9 @@ public class AuthServiceImpl implements AuthService {
     public AuthServiceImpl(
             UserRepository userRepository,
             CustomerRepository customerRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
+            AccountTypeConfigRepository accountTypeConfigRepository,
+            BankRepository bankRepository,
             AtmCardRepository atmCardRepository,
             TransactionRepository transactionRepository,
             PasswordEncoder passwordEncoder,
@@ -52,7 +56,9 @@ public class AuthServiceImpl implements AuthService {
             AuditLogService auditLogService) {
         this.userRepository = userRepository;
         this.customerRepository = customerRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
+        this.accountTypeConfigRepository = accountTypeConfigRepository;
+        this.bankRepository = bankRepository;
         this.atmCardRepository = atmCardRepository;
         this.transactionRepository = transactionRepository;
         this.passwordEncoder = passwordEncoder;
@@ -73,35 +79,36 @@ public class AuthServiceImpl implements AuthService {
         String accountNumber = generateUniqueAccountNumber();
         String cardNumber = generateUniqueCardNumber();
 
-        User user = new User();
-        user.setUsername(customerId);
-        user.setEmail(request.email().trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole(Role.CUSTOMER);
-        user.setEnabled(true);
-        user = userRepository.save(user);
-
         Customer customer = new Customer();
-        customer.setUser(user);
-        customer.setCustomerId(customerId);
+        customer.setUsername(customerId);
+        customer.setEmail(request.email().trim().toLowerCase());
+        customer.setPasswordHash(passwordEncoder.encode(request.password()));
         customer.setFullName(request.fullName().trim());
+        customer.setRole(Role.CUSTOMER);
+        customer.setEnabled(true);
+        customer.setCustomerId(customerId);
         customer.setPhone(request.phone().trim());
         customer.setAddress(request.address().trim());
         customer.setDateOfBirth(request.dateOfBirth());
         customer.setPanNumber(request.panNumber() != null && !request.panNumber().isBlank()
                 ? request.panNumber().trim().toUpperCase() : null);
         customer.setKycStatus("VERIFIED");
+        bankRepository.findByBankCode("SMARTBANK").ifPresent(customer::setBank);
         customer = customerRepository.save(customer);
 
         BigDecimal initialDeposit = request.initialDeposit() != null ? request.initialDeposit() : BigDecimal.ZERO;
+        AccountTypeConfig config = accountTypeConfigRepository.findByCode(request.accountType()).orElse(null);
 
-        BankAccount account = new BankAccount();
-        account.setCustomer(customer);
-        account.setAccountNumber(accountNumber);
-        account.setAccountType(request.accountType());
-        account.setBalance(initialDeposit);
+        Account account = AccountFactory.createAccount(
+                request.accountType(),
+                customer,
+                accountNumber,
+                initialDeposit,
+                null,
+                config
+        );
         account.setStatus(AccountStatus.ACTIVE);
-        account = bankAccountRepository.save(account);
+        account = accountRepository.save(account);
 
         AtmCard card = new AtmCard();
         card.setAccount(account);
@@ -109,35 +116,33 @@ public class AuthServiceImpl implements AuthService {
         card.setCardHolderName(customer.getFullName().toUpperCase());
         card.setExpiryDate("12/31");
         if (request.atmPin() != null && !request.atmPin().isBlank()) {
-            card.setPinHash(passwordEncoder.encode(request.atmPin()));
-            card.setPinSet(true);
+            card.updateEncodedPin(passwordEncoder.encode(request.atmPin()));
         } else {
             card.setPinSet(false);
+            card.setCardStatus(CardStatus.ACTIVE);
         }
-        card.setCardStatus(CardStatus.ACTIVE);
         atmCardRepository.save(card);
 
         if (initialDeposit.compareTo(BigDecimal.ZERO) > 0) {
-            Transaction openingTxn = new Transaction();
+            DepositTransaction openingTxn = new DepositTransaction();
             openingTxn.setTransactionRef(BankingUtils.generateTransactionRef());
             openingTxn.setAccount(account);
-            openingTxn.setTransactionType(TransactionType.DEPOSIT);
-            openingTxn.setDirection(TransactionDirection.CREDIT);
             openingTxn.setAmount(initialDeposit);
-            openingTxn.setBalanceAfter(initialDeposit);
+            openingTxn.setBalanceAfter(account.getBalance());
             openingTxn.setRemarks("Opening Account Deposit");
             openingTxn.setChannel(TransactionChannel.WEB);
             openingTxn.setStatus(TransactionStatus.SUCCESS);
+            openingTxn.generateReceipt("WEB-PORTAL");
             transactionRepository.save(openingTxn);
         }
 
-        notificationService.notify(user, "Welcome to SmartBank!",
+        notificationService.notify(customer, "Welcome to SmartBank!",
                 "Your " + request.accountType() + " account (" + BankingUtils.maskAccountNumber(accountNumber)
                         + ") is active. Customer ID: " + customerId, NotificationCategory.SYSTEM);
-        auditLogService.log(user.getId(), customerId, Role.CUSTOMER.name(),
+        auditLogService.log(customer.getId(), customerId, Role.CUSTOMER.name(),
                 "CUSTOMER_REGISTERED", "BANK_ACCOUNT", accountNumber, "New customer account created", "SUCCESS");
 
-        AuthenticatedUser authUser = new AuthenticatedUser(user);
+        AuthenticatedUser authUser = new AuthenticatedUser(customer);
         String token = jwtService.generateToken(authUser);
         return new AuthResponse(
                 token,
@@ -146,7 +151,7 @@ public class AuthServiceImpl implements AuthService {
                 Role.CUSTOMER.name(),
                 customerId,
                 customer.getFullName(),
-                user.getEmail(),
+                customer.getEmail(),
                 accountNumber,
                 card.isPinSet()
         );
@@ -161,38 +166,29 @@ public class AuthServiceImpl implements AuthService {
         if (!user.isEnabled()) {
             throw new DisabledException("Your user account is disabled. Contact support.");
         }
-        if (user.isLocked() && user.getLockUntil() != null && user.getLockUntil().isAfter(LocalDateTime.now())) {
+        if (user.isTemporarilyLocked()) {
             throw new LockedException("Account is temporarily locked due to failed logins. Try again later.");
         }
-        if (user.isLocked() && (user.getLockUntil() == null || user.getLockUntil().isBefore(LocalDateTime.now()))) {
-            user.setLocked(false);
-            user.setFailedLoginAttempts(0);
-            user.setLockUntil(null);
+        if (user.isLockExpired()) {
+            user.resetLoginSecurityState();
         }
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            int attempts = user.getFailedLoginAttempts() + 1;
-            user.setFailedLoginAttempts(attempts);
-            if (attempts >= 5) {
-                user.setLocked(true);
-                user.setLockUntil(LocalDateTime.now().plusMinutes(15));
-            }
+            int attempts = user.recordFailedLoginAttempt(5, 15);
             userRepository.save(user);
             auditLogService.log(user.getId(), user.getUsername(), user.getRole().name(),
                     "LOGIN_FAILED", "USER", user.getId().toString(), "Invalid password attempt #" + attempts, "FAILED");
             throw new BadCredentialsException("Invalid credentials");
         }
 
-        user.setFailedLoginAttempts(0);
-        user.setLocked(false);
-        user.setLockUntil(null);
+        user.resetLoginSecurityState();
         userRepository.save(user);
 
         AuthenticatedUser authUser = new AuthenticatedUser(user);
         String token = jwtService.generateToken(authUser);
 
         String customerId = user.getUsername();
-        String fullName = user.getUsername();
+        String fullName = user.getFullName() != null ? user.getFullName() : user.getUsername();
         String accountNumber = null;
         boolean pinSet = false;
 
@@ -201,7 +197,7 @@ public class AuthServiceImpl implements AuthService {
             if (customer != null) {
                 customerId = customer.getCustomerId();
                 fullName = customer.getFullName();
-                BankAccount account = bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId()).orElse(null);
+                Account account = accountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId()).orElse(null);
                 if (account != null) {
                     accountNumber = account.getAccountNumber();
                     pinSet = atmCardRepository.findByAccountId(account.getId()).map(AtmCard::isPinSet).orElse(false);
@@ -245,7 +241,7 @@ public class AuthServiceImpl implements AuthService {
         if (request.currentPassword().equals(request.newPassword())) {
             throw new BadRequestException("SAME_PASSWORD", "New password must be different from current password");
         }
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.updatePasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
         notificationService.notify(user, "Password Changed",
                 "Your SmartBank login password was changed.", NotificationCategory.SECURITY);
@@ -259,8 +255,7 @@ public class AuthServiceImpl implements AuthService {
         User user = resolveUserByIdentifier(request.identifier().trim())
                 .orElseThrow(() -> new ResourceNotFoundException("No account found matching that identifier"));
         String resetToken = UUID.randomUUID().toString();
-        user.setPasswordResetToken(resetToken);
-        user.setPasswordResetExpiry(LocalDateTime.now().plusMinutes(15));
+        user.issuePasswordResetToken(resetToken, 15);
         userRepository.save(user);
         auditLogService.log(user.getId(), user.getUsername(), user.getRole().name(),
                 "FORGOT_PASSWORD_REQUEST", "USER", user.getId().toString(), "Password reset token issued", "SUCCESS");
@@ -278,11 +273,7 @@ public class AuthServiceImpl implements AuthService {
         if (user.getPasswordResetExpiry() == null || user.getPasswordResetExpiry().isBefore(LocalDateTime.now())) {
             throw new BadRequestException("EXPIRED_TOKEN", "Password reset token has expired");
         }
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        user.setPasswordResetToken(null);
-        user.setPasswordResetExpiry(null);
-        user.setLocked(false);
-        user.setFailedLoginAttempts(0);
+        user.completePasswordReset(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 
         notificationService.notify(user, "Password Reset Complete",
@@ -294,8 +285,8 @@ public class AuthServiceImpl implements AuthService {
     private Optional<User> resolveUserByIdentifier(String identifier) {
         return userRepository.findByUsername(identifier)
                 .or(() -> userRepository.findByEmail(identifier.toLowerCase()))
-                .or(() -> bankAccountRepository.findByAccountNumber(identifier)
-                        .map(acc -> acc.getCustomer().getUser()));
+                .or(() -> accountRepository.findByAccountNumber(identifier)
+                        .map(acc -> (User) acc.getCustomer()));
     }
 
     private String generateUniqueCustomerId() {
@@ -310,7 +301,7 @@ public class AuthServiceImpl implements AuthService {
         String num;
         do {
             num = "4011" + BankingUtils.generateDigits(8);
-        } while (bankAccountRepository.existsByAccountNumber(num));
+        } while (accountRepository.existsByAccountNumber(num));
         return num;
     }
 

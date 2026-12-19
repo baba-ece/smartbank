@@ -28,7 +28,7 @@ export default function LoginPage({ adminMode = false }) {
     setError('');
     setLoading(true);
     try {
-      const res = await apiClient.post('/auth/login', { identifier, password });
+      const res = await apiClient.post('/auth/login', { identifier: identifier.trim(), password });
       const data = res.data.data;
       if (adminMode && data.role !== 'ADMIN') {
         setError('This portal is restricted to Admin accounts. Please use Customer Login.');
