@@ -28,7 +28,7 @@ import java.util.Map;
 public class AdminServiceImpl implements AdminService {
 
     private final CustomerRepository customerRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final AuditLogRepository auditLogRepository;
     private final BankAnnouncementRepository announcementRepository;
@@ -38,7 +38,7 @@ public class AdminServiceImpl implements AdminService {
 
     public AdminServiceImpl(
             CustomerRepository customerRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             TransactionRepository transactionRepository,
             AuditLogRepository auditLogRepository,
             BankAnnouncementRepository announcementRepository,
@@ -46,7 +46,7 @@ public class AdminServiceImpl implements AdminService {
             NotificationService notificationService,
             AuditLogService auditLogService) {
         this.customerRepository = customerRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.auditLogRepository = auditLogRepository;
         this.announcementRepository = announcementRepository;
@@ -59,22 +59,22 @@ public class AdminServiceImpl implements AdminService {
     @Transactional(readOnly = true)
     public AdminDashboardStatsDto getDashboardStats() {
         long totalCustomers = customerRepository.count();
-        long totalAccounts = bankAccountRepository.count();
+        long totalAccounts = accountRepository.count();
         long totalTransactions = transactionRepository.count();
         long suspiciousCount = transactionRepository.countByFlaggedSuspiciousTrue();
-        BigDecimal totalDeposits = bankAccountRepository.sumAllBalances();
+        BigDecimal totalDeposits = accountRepository.sumAllBalances();
 
         Map<String, Long> breakdown = new LinkedHashMap<>();
         for (TransactionType type : TransactionType.values()) {
             breakdown.put(type.name(), 0L);
         }
-        Page<Transaction> sample = transactionRepository.searchAllTransactions(false, null, null, PageRequest.of(0, 500));
+        Page<Transaction> sample = transactionRepository.searchAllTransactions(false, null, null, null, PageRequest.of(0, 500));
         for (Transaction t : sample.getContent()) {
             breakdown.merge(t.getTransactionType().name(), 1L, Long::sum);
         }
 
         List<AdminTransactionDto> suspiciousRecent = transactionRepository
-                .searchAllTransactions(true, null, null, PageRequest.of(0, 10))
+                .searchAllTransactions(true, null, null, null, PageRequest.of(0, 10))
                 .getContent()
                 .stream()
                 .map(DtoMapper::toAdminTransactionDto)
@@ -97,7 +97,7 @@ public class AdminServiceImpl implements AdminService {
         Page<Customer> results = customerRepository.searchCustomers(query != null ? query.trim() : null, PageRequest.of(page, size));
         List<AdminCustomerDto> items = results.getContent().stream()
                 .map(c -> {
-                    BankAccount acc = bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(c.getId()).orElse(null);
+                    Account acc = accountRepository.findFirstByCustomerIdOrderByIdAsc(c.getId()).orElse(null);
                     return DtoMapper.toAdminCustomerDto(c, acc);
                 })
                 .toList();
@@ -109,7 +109,7 @@ public class AdminServiceImpl implements AdminService {
     public AdminCustomerDto getCustomerDetails(Long customerDbId) {
         Customer customer = customerRepository.findById(customerDbId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
-        BankAccount account = bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId()).orElse(null);
+        Account account = accountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId()).orElse(null);
         return DtoMapper.toAdminCustomerDto(customer, account);
     }
 
@@ -117,13 +117,13 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     public AdminCustomerDto updateAccountStatus(
             Long accountId, UpdateAccountStatusRequest request, Long adminUserId, String adminIdentifier) {
-        BankAccount account = bankAccountRepository.findById(accountId)
+        Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bank account not found"));
         AccountStatus previous = account.getStatus();
         account.setStatus(request.status());
-        bankAccountRepository.save(account);
+        accountRepository.save(account);
 
-        User customerUser = account.getCustomer().getUser();
+        Customer customerUser = account.getCustomer();
         customerUser.setEnabled(request.status() != AccountStatus.INACTIVE);
 
         notificationService.notify(customerUser, "Account Status Updated",
@@ -135,7 +135,7 @@ public class AdminServiceImpl implements AdminService {
                 "UPDATE_ACCOUNT_STATUS", "BANK_ACCOUNT", account.getAccountNumber(),
                 "Status changed " + previous + " -> " + request.status(), "SUCCESS");
 
-        return DtoMapper.toAdminCustomerDto(account.getCustomer(), account);
+        return DtoMapper.toAdminCustomerDto(customerUser, account);
     }
 
     @Override
@@ -143,7 +143,7 @@ public class AdminServiceImpl implements AdminService {
     public PageResponse<AdminTransactionDto> getTransactions(
             boolean suspiciousOnly, TransactionType type, String query, int page, int size) {
         Page<Transaction> results = transactionRepository.searchAllTransactions(
-                suspiciousOnly, type, query != null ? query.trim() : null, PageRequest.of(page, size));
+                suspiciousOnly, type, null, query != null ? query.trim() : null, PageRequest.of(page, size));
         List<AdminTransactionDto> items = results.getContent().stream()
                 .map(DtoMapper::toAdminTransactionDto)
                 .toList();
@@ -195,7 +195,7 @@ public class AdminServiceImpl implements AdminService {
         ticket.setAdminResponse(request.adminResponse());
         ticket = supportTicketRepository.save(ticket);
 
-        notificationService.notify(ticket.getCustomer().getUser(),
+        notificationService.notify(ticket.getCustomer(),
                 "Support Ticket Updated (" + ticket.getTicketRef() + ")",
                 "Status: " + ticket.getStatus() + (request.adminResponse() != null ? " - " + request.adminResponse() : ""),
                 NotificationCategory.SYSTEM);

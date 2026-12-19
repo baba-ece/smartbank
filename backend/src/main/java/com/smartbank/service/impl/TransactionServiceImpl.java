@@ -1,14 +1,11 @@
 package com.smartbank.service.impl;
 
 import com.smartbank.dto.transaction.*;
-import com.smartbank.entity.AtmCard;
-import com.smartbank.entity.BankAccount;
-import com.smartbank.entity.Transaction;
-import com.smartbank.entity.User;
+import com.smartbank.entity.*;
 import com.smartbank.enums.*;
 import com.smartbank.exception.*;
+import com.smartbank.repository.AccountRepository;
 import com.smartbank.repository.AtmCardRepository;
-import com.smartbank.repository.BankAccountRepository;
 import com.smartbank.repository.TransactionRepository;
 import com.smartbank.service.*;
 import com.smartbank.util.BankingUtils;
@@ -28,7 +25,7 @@ import java.util.List;
 @Service
 public class TransactionServiceImpl implements TransactionService {
 
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final AtmCardRepository atmCardRepository;
     private final TransactionRepository transactionRepository;
     private final AccountService accountService;
@@ -38,7 +35,7 @@ public class TransactionServiceImpl implements TransactionService {
     private final BigDecimal suspiciousThreshold;
 
     public TransactionServiceImpl(
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             AtmCardRepository atmCardRepository,
             TransactionRepository transactionRepository,
             AccountService accountService,
@@ -46,7 +43,7 @@ public class TransactionServiceImpl implements TransactionService {
             NotificationService notificationService,
             AuditLogService auditLogService,
             @Value("${smartbank.security.suspicious-amount-threshold:50000.00}") BigDecimal suspiciousThreshold) {
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.atmCardRepository = atmCardRepository;
         this.transactionRepository = transactionRepository;
         this.accountService = accountService;
@@ -60,24 +57,22 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionDto deposit(Long userId, DepositRequest request, TransactionChannel channel) {
         checkIdempotency(request.idempotencyKey());
-        BankAccount primary = accountService.getPrimaryAccountByUserId(userId);
-        BankAccount lockedAccount = bankAccountRepository.findByIdForUpdate(primary.getId())
+        Account primary = accountService.getPrimaryAccountByUserId(userId);
+        Account lockedAccount = accountRepository.findByIdForUpdate(primary.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
-        ensureAccountActive(lockedAccount, "Account is not active for deposits");
 
         BigDecimal amount = validatePositiveAmount(request.amount());
-        BigDecimal newBalance = lockedAccount.getBalance().add(amount);
-        lockedAccount.setBalance(newBalance);
-        bankAccountRepository.save(lockedAccount);
+        lockedAccount.deposit(amount);
+        accountRepository.save(lockedAccount);
+        BigDecimal newBalance = lockedAccount.getBalance();
 
         boolean suspicious = isSuspiciousTransaction(lockedAccount.getId(), amount);
-        Transaction txn = buildTransaction(
+        DepositTransaction txn = populateTransaction(
+                new DepositTransaction(),
                 BankingUtils.generateTransactionRef(),
                 normalizeIdempotencyKey(request.idempotencyKey()),
                 lockedAccount,
                 null,
-                TransactionType.DEPOSIT,
-                TransactionDirection.CREDIT,
                 amount,
                 newBalance,
                 request.remarks() != null && !request.remarks().isBlank() ? request.remarks().trim() : "Cash Deposit",
@@ -86,7 +81,7 @@ public class TransactionServiceImpl implements TransactionService {
         );
         txn = transactionRepository.save(txn);
 
-        User user = lockedAccount.getCustomer().getUser();
+        User user = lockedAccount.getCustomer();
         notificationService.notify(user, "Account Credited",
                 "INR " + amount + " deposited to " + BankingUtils.maskAccountNumber(lockedAccount.getAccountNumber())
                         + ". Available balance: INR " + newBalance,
@@ -102,8 +97,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionDto withdraw(Long userId, WithdrawRequest request, TransactionChannel channel) {
         checkIdempotency(request.idempotencyKey());
-        BankAccount primary = accountService.getPrimaryAccountByUserId(userId);
-        BankAccount lockedAccount = bankAccountRepository.findByIdForUpdate(primary.getId())
+        Account primary = accountService.getPrimaryAccountByUserId(userId);
+        Account lockedAccount = accountRepository.findByIdForUpdate(primary.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
         ensureAccountActive(lockedAccount, "Account is not active for withdrawals");
 
@@ -112,21 +107,19 @@ public class TransactionServiceImpl implements TransactionService {
         pinService.verifyPin(card, request.pin());
 
         BigDecimal amount = validatePositiveAmount(request.amount());
-        ensureSufficientBalance(lockedAccount, amount);
-        ensureDailyLimitNotExceeded(lockedAccount, TransactionType.WITHDRAWAL, amount, lockedAccount.getDailyWithdrawalLimit());
-
-        BigDecimal newBalance = lockedAccount.getBalance().subtract(amount);
-        lockedAccount.setBalance(newBalance);
-        bankAccountRepository.save(lockedAccount);
+        BigDecimal usedToday = transactionRepository.sumAmountByAccountAndTypeSince(
+                lockedAccount.getId(), TransactionType.WITHDRAWAL, LocalDate.now().atStartOfDay());
+        lockedAccount.withdraw(amount, usedToday);
+        accountRepository.save(lockedAccount);
+        BigDecimal newBalance = lockedAccount.getBalance();
 
         boolean suspicious = isSuspiciousTransaction(lockedAccount.getId(), amount);
-        Transaction txn = buildTransaction(
+        WithdrawalTransaction txn = populateTransaction(
+                new WithdrawalTransaction(),
                 BankingUtils.generateTransactionRef(),
                 normalizeIdempotencyKey(request.idempotencyKey()),
                 lockedAccount,
                 null,
-                TransactionType.WITHDRAWAL,
-                TransactionDirection.DEBIT,
                 amount,
                 newBalance,
                 request.remarks() != null && !request.remarks().isBlank() ? request.remarks().trim() : "Cash Withdrawal",
@@ -135,7 +128,7 @@ public class TransactionServiceImpl implements TransactionService {
         );
         txn = transactionRepository.save(txn);
 
-        User user = lockedAccount.getCustomer().getUser();
+        User user = lockedAccount.getCustomer();
         notificationService.notify(user, "Cash Withdrawal",
                 "INR " + amount + " withdrawn via " + channel + ". Available balance: INR " + newBalance,
                 NotificationCategory.TRANSACTION);
@@ -155,28 +148,28 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionDto transfer(Long userId, TransferRequest request) {
         checkIdempotency(request.idempotencyKey());
-        BankAccount senderPrimary = accountService.getPrimaryAccountByUserId(userId);
+        Account senderPrimary = accountService.getPrimaryAccountByUserId(userId);
         String targetAccountNum = request.beneficiaryAccountNumber().trim();
 
         if (senderPrimary.getAccountNumber().equals(targetAccountNum)) {
             throw new BadRequestException("SELF_TRANSFER_NOT_ALLOWED", "Cannot transfer funds to your own source account");
         }
 
-        BankAccount targetLookup = bankAccountRepository.findByAccountNumber(targetAccountNum)
+        Account targetLookup = accountRepository.findByAccountNumber(targetAccountNum)
                 .orElseThrow(() -> new ResourceNotFoundException("Beneficiary account number not found: " + targetAccountNum));
 
         // Deterministic lock ordering by DB id prevents deadlocks during concurrent bidirectional transfers
-        BankAccount senderLocked;
-        BankAccount receiverLocked;
+        Account senderLocked;
+        Account receiverLocked;
         if (senderPrimary.getId() < targetLookup.getId()) {
-            senderLocked = bankAccountRepository.findByIdForUpdate(senderPrimary.getId())
+            senderLocked = accountRepository.findByIdForUpdate(senderPrimary.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Sender account not found"));
-            receiverLocked = bankAccountRepository.findByIdForUpdate(targetLookup.getId())
+            receiverLocked = accountRepository.findByIdForUpdate(targetLookup.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Beneficiary account not found"));
         } else {
-            receiverLocked = bankAccountRepository.findByIdForUpdate(targetLookup.getId())
+            receiverLocked = accountRepository.findByIdForUpdate(targetLookup.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Beneficiary account not found"));
-            senderLocked = bankAccountRepository.findByIdForUpdate(senderPrimary.getId())
+            senderLocked = accountRepository.findByIdForUpdate(senderPrimary.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Sender account not found"));
         }
 
@@ -188,28 +181,27 @@ public class TransactionServiceImpl implements TransactionService {
         pinService.verifyPin(card, request.pin());
 
         BigDecimal amount = validatePositiveAmount(request.amount());
-        ensureSufficientBalance(senderLocked, amount);
-        ensureDailyLimitNotExceeded(senderLocked, TransactionType.TRANSFER_OUT, amount, senderLocked.getDailyTransferLimit());
+        BigDecimal usedToday = transactionRepository.sumAmountByAccountAndTypeSince(
+                senderLocked.getId(), TransactionType.TRANSFER_OUT, LocalDate.now().atStartOfDay());
+        senderLocked.transferDebit(amount, usedToday);
+        receiverLocked.transferCredit(amount);
+        accountRepository.save(senderLocked);
+        accountRepository.save(receiverLocked);
 
-        BigDecimal senderNewBalance = senderLocked.getBalance().subtract(amount);
-        BigDecimal receiverNewBalance = receiverLocked.getBalance().add(amount);
-        senderLocked.setBalance(senderNewBalance);
-        receiverLocked.setBalance(receiverNewBalance);
-        bankAccountRepository.save(senderLocked);
-        bankAccountRepository.save(receiverLocked);
+        BigDecimal senderNewBalance = senderLocked.getBalance();
+        BigDecimal receiverNewBalance = receiverLocked.getBalance();
 
         boolean suspicious = isSuspiciousTransaction(senderLocked.getId(), amount);
         String baseRef = BankingUtils.generateTransactionRef();
         String remarks = request.remarks() != null && !request.remarks().isBlank()
                 ? request.remarks().trim() : "Fund Transfer";
 
-        Transaction debitTxn = buildTransaction(
+        TransferTransaction debitTxn = populateTransaction(
+                TransferTransaction.outgoing(TransactionType.TRANSFER_OUT),
                 baseRef,
                 normalizeIdempotencyKey(request.idempotencyKey()),
                 senderLocked,
                 receiverLocked.getAccountNumber(),
-                TransactionType.TRANSFER_OUT,
-                TransactionDirection.DEBIT,
                 amount,
                 senderNewBalance,
                 remarks + " (To " + receiverLocked.getCustomer().getFullName() + ")",
@@ -218,13 +210,12 @@ public class TransactionServiceImpl implements TransactionService {
         );
         debitTxn = transactionRepository.save(debitTxn);
 
-        Transaction creditTxn = buildTransaction(
+        TransferTransaction creditTxn = populateTransaction(
+                TransferTransaction.incoming(),
                 baseRef + "-CR",
                 null,
                 receiverLocked,
                 senderLocked.getAccountNumber(),
-                TransactionType.TRANSFER_IN,
-                TransactionDirection.CREDIT,
                 amount,
                 receiverNewBalance,
                 remarks + " (From " + senderLocked.getCustomer().getFullName() + ")",
@@ -233,8 +224,8 @@ public class TransactionServiceImpl implements TransactionService {
         );
         transactionRepository.save(creditTxn);
 
-        User senderUser = senderLocked.getCustomer().getUser();
-        User receiverUser = receiverLocked.getCustomer().getUser();
+        User senderUser = senderLocked.getCustomer();
+        User receiverUser = receiverLocked.getCustomer();
         notificationService.notify(senderUser, "Fund Transfer Sent",
                 "INR " + amount + " transferred to " + BankingUtils.maskAccountNumber(receiverLocked.getAccountNumber())
                         + " (Ref: " + baseRef + "). Balance: INR " + senderNewBalance,
@@ -259,12 +250,12 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional(readOnly = true)
     public BeneficiaryVerifyResponse verifyBeneficiaryAccount(Long userId, String accountNumber) {
-        BankAccount own = accountService.getPrimaryAccountByUserId(userId);
+        Account own = accountService.getPrimaryAccountByUserId(userId);
         String trimmed = accountNumber.trim();
         if (own.getAccountNumber().equals(trimmed)) {
             throw new BadRequestException("SELF_TRANSFER_NOT_ALLOWED", "Cannot verify your own account as a beneficiary");
         }
-        BankAccount beneficiary = bankAccountRepository.findByAccountNumber(trimmed)
+        Account beneficiary = accountRepository.findByAccountNumber(trimmed)
                 .orElseThrow(() -> new ResourceNotFoundException("No SmartBank account found with number: " + trimmed));
         return new BeneficiaryVerifyResponse(
                 beneficiary.getAccountNumber(),
@@ -279,7 +270,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional(readOnly = true)
     public List<TransactionDto> getMiniStatement(Long userId) {
-        BankAccount account = accountService.getPrimaryAccountByUserId(userId);
+        Account account = accountService.getPrimaryAccountByUserId(userId);
         return transactionRepository.findTop10ByAccountIdOrderByCreatedAtDescIdDesc(account.getId())
                 .stream()
                 .map(DtoMapper::toTransactionDto)
@@ -291,7 +282,7 @@ public class TransactionServiceImpl implements TransactionService {
     public PageResponse<TransactionDto> getTransactionHistory(
             Long userId, TransactionType type, String txnRef,
             LocalDate startDate, LocalDate endDate, int page, int size) {
-        BankAccount account = accountService.getPrimaryAccountByUserId(userId);
+        Account account = accountService.getPrimaryAccountByUserId(userId);
         LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
         LocalDateTime end = endDate != null ? endDate.atTime(LocalTime.MAX) : null;
         Page<Transaction> results = transactionRepository.filterAccountTransactions(
@@ -312,7 +303,7 @@ public class TransactionServiceImpl implements TransactionService {
         return (key != null && !key.isBlank()) ? key.trim() : null;
     }
 
-    private void ensureAccountActive(BankAccount account, String message) {
+    private void ensureAccountActive(Account account, String message) {
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new AccountInactiveException(message + " (status: " + account.getStatus() + ")");
         }
@@ -325,20 +316,6 @@ public class TransactionServiceImpl implements TransactionService {
         return amount;
     }
 
-    private void ensureSufficientBalance(BankAccount account, BigDecimal amount) {
-        if (account.getBalance().compareTo(amount) < 0) {
-            throw new InsufficientBalanceException("Insufficient balance. Available: INR " + account.getBalance());
-        }
-    }
-
-    private void ensureDailyLimitNotExceeded(BankAccount account, TransactionType type, BigDecimal amount, BigDecimal limit) {
-        BigDecimal usedToday = transactionRepository.sumAmountByAccountAndTypeSince(
-                account.getId(), type, LocalDate.now().atStartOfDay());
-        if (usedToday.add(amount).compareTo(limit) > 0) {
-            throw new LimitExceededException("Daily limit of INR " + limit + " exceeded. Already used today: INR " + usedToday);
-        }
-    }
-
     private boolean isSuspiciousTransaction(Long accountId, BigDecimal amount) {
         if (amount.compareTo(suspiciousThreshold) >= 0) {
             return true;
@@ -347,23 +324,21 @@ public class TransactionServiceImpl implements TransactionService {
         return recentDebits >= 4;
     }
 
-    private Transaction buildTransaction(
-            String ref, String idempotencyKey, BankAccount account, String counterparty,
-            TransactionType type, TransactionDirection direction, BigDecimal amount,
-            BigDecimal balanceAfter, String remarks, TransactionChannel channel, boolean suspicious) {
-        Transaction txn = new Transaction();
+    private <T extends Transaction> T populateTransaction(
+            T txn, String ref, String idempotencyKey, Account account, String counterparty,
+            BigDecimal amount, BigDecimal balanceAfter, String remarks,
+            TransactionChannel channel, boolean suspicious) {
         txn.setTransactionRef(ref);
         txn.setIdempotencyKey(idempotencyKey);
         txn.setAccount(account);
         txn.setCounterpartyAccountNumber(counterparty);
-        txn.setTransactionType(type);
-        txn.setDirection(direction);
         txn.setAmount(amount);
         txn.setBalanceAfter(balanceAfter);
         txn.setRemarks(remarks);
         txn.setChannel(channel);
         txn.setStatus(TransactionStatus.SUCCESS);
         txn.setFlaggedSuspicious(suspicious);
+        txn.generateReceipt(channel == TransactionChannel.ATM ? "ATM-KIOSK-01" : "WEB-PORTAL");
         return txn;
     }
 }

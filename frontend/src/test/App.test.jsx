@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import LandingPage from '../pages/LandingPage';
@@ -18,14 +18,15 @@ vi.mock('../api/client', () => ({
 }));
 
 describe('SmartBank Frontend Components', () => {
-  it('renders SmartBank Landing Page with navigation actions', () => {
+  it('renders SmartBank Landing Page with navigation actions', async () => {
     render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>
     );
-    expect(screen.getByText(/Banking Reimagined with/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Banking Reimagined with/i)).toBeInTheDocument();
     expect(screen.getByText(/Launch Virtual ATM/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Launch Virtual ATM/i)).toBeInTheDocument());
   });
 
   it('renders Login Page with demo credential helper and forgot password toggle', () => {

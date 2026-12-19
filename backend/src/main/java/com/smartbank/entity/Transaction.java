@@ -4,17 +4,27 @@ import com.smartbank.enums.TransactionChannel;
 import com.smartbank.enums.TransactionDirection;
 import com.smartbank.enums.TransactionStatus;
 import com.smartbank.enums.TransactionType;
+import com.smartbank.util.BankingUtils;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
+/**
+ * Abstract base entity representing a financial transaction.
+ * Demonstrates Abstraction, Inheritance (DepositTransaction, WithdrawalTransaction, TransferTransaction),
+ * and Composition with TransactionReceipt.
+ */
 @Entity
 @Table(name = "transactions", indexes = {
         @Index(name = "idx_txn_ref", columnList = "transaction_ref"),
         @Index(name = "idx_txn_account_created", columnList = "account_id, created_at"),
         @Index(name = "idx_txn_type", columnList = "transaction_type"),
-        @Index(name = "idx_txn_suspicious", columnList = "flagged_suspicious")
+        @Index(name = "idx_txn_suspicious", columnList = "flagged_suspicious"),
+        @Index(name = "idx_txn_status", columnList = "status")
 })
-public class Transaction extends BaseEntity {
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "txn_kind", discriminatorType = DiscriminatorType.STRING, length = 30)
+public abstract class Transaction extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +38,7 @@ public class Transaction extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
-    private BankAccount account;
+    private Account account;
 
     @Column(name = "counterparty_account_number", length = 20)
     private String counterpartyAccountNumber;
@@ -61,6 +71,47 @@ public class Transaction extends BaseEntity {
     @Column(name = "flagged_suspicious", nullable = false)
     private boolean flaggedSuspicious = false;
 
+    @OneToOne(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private TransactionReceipt receipt;
+
+    protected Transaction() {
+    }
+
+    public abstract String getReceiptHeader();
+
+    public abstract boolean isDebitOperation();
+
+    public TransactionReceipt generateReceipt(String terminalId) {
+        String resolvedTerminal = (terminalId != null && !terminalId.isBlank())
+                ? terminalId
+                : (channel == TransactionChannel.ATM ? "ATM-KIOSK-01" : "WEB-PORTAL");
+        String acctMasked = account != null ? BankingUtils.maskAccountNumber(account.getAccountNumber()) : "XXXX";
+        String acctType = account != null ? account.getAccountType().name() : "UNKNOWN";
+        String summary = String.format("%s | Ref: %s | Acct: %s (%s) | Amt: INR %s | Bal: INR %s | Status: %s",
+                getReceiptHeader(),
+                transactionRef,
+                acctMasked,
+                acctType,
+                amount,
+                balanceAfter,
+                status);
+        TransactionReceipt created = new TransactionReceipt(
+                this,
+                "RCPT-" + transactionRef,
+                resolvedTerminal,
+                acctMasked,
+                acctType,
+                transactionType.name(),
+                amount,
+                balanceAfter,
+                status.name(),
+                summary,
+                LocalDateTime.now()
+        );
+        this.receipt = created;
+        return created;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -70,8 +121,8 @@ public class Transaction extends BaseEntity {
     public String getIdempotencyKey() { return idempotencyKey; }
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
-    public BankAccount getAccount() { return account; }
-    public void setAccount(BankAccount account) { this.account = account; }
+    public Account getAccount() { return account; }
+    public void setAccount(Account account) { this.account = account; }
 
     public String getCounterpartyAccountNumber() { return counterpartyAccountNumber; }
     public void setCounterpartyAccountNumber(String counterpartyAccountNumber) { this.counterpartyAccountNumber = counterpartyAccountNumber; }
@@ -99,4 +150,7 @@ public class Transaction extends BaseEntity {
 
     public boolean isFlaggedSuspicious() { return flaggedSuspicious; }
     public void setFlaggedSuspicious(boolean flaggedSuspicious) { this.flaggedSuspicious = flaggedSuspicious; }
+
+    public TransactionReceipt getReceipt() { return receipt; }
+    public void setReceipt(TransactionReceipt receipt) { this.receipt = receipt; }
 }

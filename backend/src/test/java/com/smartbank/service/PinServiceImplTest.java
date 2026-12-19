@@ -1,16 +1,16 @@
 package com.smartbank.service;
 
 import com.smartbank.dto.atm.SetPinRequest;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.AtmCard;
-import com.smartbank.entity.BankAccount;
 import com.smartbank.entity.Customer;
-import com.smartbank.entity.User;
+import com.smartbank.entity.SavingsAccount;
 import com.smartbank.enums.CardStatus;
 import com.smartbank.enums.Role;
 import com.smartbank.exception.InvalidPinException;
 import com.smartbank.exception.PinLockedException;
+import com.smartbank.repository.AccountRepository;
 import com.smartbank.repository.AtmCardRepository;
-import com.smartbank.repository.BankAccountRepository;
 import com.smartbank.repository.CustomerRepository;
 import com.smartbank.repository.UserRepository;
 import com.smartbank.service.impl.PinAttemptTracker;
@@ -23,17 +23,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PinServiceImplTest {
 
     @Mock private AtmCardRepository atmCardRepository;
-    @Mock private BankAccountRepository bankAccountRepository;
+    @Mock private AccountRepository accountRepository;
     @Mock private CustomerRepository customerRepository;
     @Mock private UserRepository userRepository;
     @Mock private PinAttemptTracker pinAttemptTracker;
@@ -43,33 +43,29 @@ class PinServiceImplTest {
     private PasswordEncoder passwordEncoder;
     private PinServiceImpl pinService;
 
-    private User user;
     private Customer customer;
-    private BankAccount account;
+    private Account account;
     private AtmCard card;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder(4);
         pinService = new PinServiceImpl(
-                atmCardRepository, bankAccountRepository, customerRepository,
+                atmCardRepository, accountRepository, customerRepository,
                 userRepository, passwordEncoder, pinAttemptTracker,
                 notificationService, auditLogService
         );
 
-        user = new User();
-        user.setId(1L);
-        user.setUsername("SB100001");
-        user.setPasswordHash(passwordEncoder.encode("Secret@123"));
-        user.setRole(Role.CUSTOMER);
-
         customer = new Customer();
-        customer.setId(10L);
-        customer.setUser(user);
+        customer.setId(1L);
+        customer.setUsername("SB100001");
+        customer.setPasswordHash(passwordEncoder.encode("Secret@123"));
+        customer.setFullName("Aarav Sharma");
+        customer.setRole(Role.CUSTOMER);
+        customer.setCustomerId("SB100001");
 
-        account = new BankAccount();
+        account = new SavingsAccount(customer, "401100001001", new BigDecimal("10000.00"));
         account.setId(20L);
-        account.setCustomer(customer);
 
         card = new AtmCard();
         card.setId(30L);
@@ -81,9 +77,9 @@ class PinServiceImplTest {
     @Test
     void setInitialPin_shouldEncodeAndSavePin() {
         card.setPinSet(false);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(customer));
         when(customerRepository.findByUserId(1L)).thenReturn(Optional.of(customer));
-        when(bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(10L)).thenReturn(Optional.of(account));
+        when(accountRepository.findFirstByCustomerIdOrderByIdAsc(1L)).thenReturn(Optional.of(account));
         when(atmCardRepository.findByAccountId(20L)).thenReturn(Optional.of(card));
 
         pinService.setInitialPin(1L, new SetPinRequest("Secret@123", "4567"));

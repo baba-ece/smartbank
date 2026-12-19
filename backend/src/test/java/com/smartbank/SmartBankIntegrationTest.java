@@ -2,10 +2,9 @@ package com.smartbank;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.smartbank.entity.AdminUser;
-import com.smartbank.entity.User;
+import com.smartbank.entity.Admin;
 import com.smartbank.enums.Role;
-import com.smartbank.repository.AdminUserRepository;
+import com.smartbank.repository.AdminRepository;
 import com.smartbank.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,26 +30,22 @@ class SmartBankIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
-    @Autowired private AdminUserRepository adminUserRepository;
+    @Autowired private AdminRepository adminRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void ensureAdminSeeded() {
         if (!userRepository.existsByUsername("ADMIN_TEST")) {
-            User admin = new User();
+            Admin admin = new Admin();
             admin.setUsername("ADMIN_TEST");
             admin.setEmail("admintest@smartbank.edu");
             admin.setPasswordHash(passwordEncoder.encode("AdminTest@123"));
+            admin.setFullName("Test Admin");
             admin.setRole(Role.ADMIN);
-            admin = userRepository.save(admin);
-
-            AdminUser adminProfile = new AdminUser();
-            adminProfile.setUser(admin);
-            adminProfile.setEmployeeId("ADMIN_TEST");
-            adminProfile.setFullName("Test Admin");
-            adminProfile.setDepartment("Risk");
-            adminProfile.setDesignation("Manager");
-            adminUserRepository.save(adminProfile);
+            admin.setEmployeeId("ADMIN_TEST");
+            admin.setDepartment("Risk");
+            admin.setDesignation("Manager");
+            adminRepository.save(admin);
         }
     }
 

@@ -5,7 +5,7 @@ import com.lowagie.text.Font;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
-import com.smartbank.entity.BankAccount;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.Transaction;
 import com.smartbank.enums.TransactionType;
 import com.smartbank.repository.TransactionRepository;
@@ -38,7 +38,7 @@ public class StatementExportServiceImpl implements StatementExportService {
     @Override
     @Transactional(readOnly = true)
     public byte[] exportCsv(Long userId, TransactionType type, String txnRef, LocalDate startDate, LocalDate endDate) {
-        BankAccount account = accountService.getPrimaryAccountByUserId(userId);
+        Account account = accountService.getPrimaryAccountByUserId(userId);
         List<Transaction> txns = fetchTransactions(account.getId(), type, txnRef, startDate, endDate);
 
         StringBuilder sb = new StringBuilder();
@@ -62,7 +62,7 @@ public class StatementExportServiceImpl implements StatementExportService {
     @Override
     @Transactional(readOnly = true)
     public byte[] exportPdf(Long userId, TransactionType type, String txnRef, LocalDate startDate, LocalDate endDate) {
-        BankAccount account = accountService.getPrimaryAccountByUserId(userId);
+        Account account = accountService.getPrimaryAccountByUserId(userId);
         List<Transaction> txns = fetchTransactions(account.getId(), type, txnRef, startDate, endDate);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();

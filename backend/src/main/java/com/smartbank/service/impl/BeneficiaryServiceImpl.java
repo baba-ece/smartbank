@@ -2,12 +2,12 @@ package com.smartbank.service.impl;
 
 import com.smartbank.dto.beneficiary.BeneficiaryDto;
 import com.smartbank.dto.beneficiary.BeneficiaryRequest;
-import com.smartbank.entity.BankAccount;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.Beneficiary;
 import com.smartbank.entity.Customer;
 import com.smartbank.exception.BadRequestException;
 import com.smartbank.exception.ResourceNotFoundException;
-import com.smartbank.repository.BankAccountRepository;
+import com.smartbank.repository.AccountRepository;
 import com.smartbank.repository.BeneficiaryRepository;
 import com.smartbank.repository.CustomerRepository;
 import com.smartbank.service.AuditLogService;
@@ -23,17 +23,17 @@ public class BeneficiaryServiceImpl implements BeneficiaryService {
 
     private final BeneficiaryRepository beneficiaryRepository;
     private final CustomerRepository customerRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final AuditLogService auditLogService;
 
     public BeneficiaryServiceImpl(
             BeneficiaryRepository beneficiaryRepository,
             CustomerRepository customerRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             AuditLogService auditLogService) {
         this.beneficiaryRepository = beneficiaryRepository;
         this.customerRepository = customerRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -53,7 +53,7 @@ public class BeneficiaryServiceImpl implements BeneficiaryService {
         Customer customer = getCustomer(userId);
         String targetAccountNum = request.accountNumber().trim();
 
-        BankAccount ownAccount = bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
+        Account ownAccount = accountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Primary account not found"));
         if (ownAccount.getAccountNumber().equals(targetAccountNum)) {
             throw new BadRequestException("SELF_BENEFICIARY", "You cannot add your own account as a beneficiary");
@@ -62,7 +62,7 @@ public class BeneficiaryServiceImpl implements BeneficiaryService {
             throw new BadRequestException("BENEFICIARY_EXISTS", "This account number is already in your beneficiaries");
         }
 
-        BankAccount targetAccount = bankAccountRepository.findByAccountNumber(targetAccountNum)
+        Account targetAccount = accountRepository.findByAccountNumber(targetAccountNum)
                 .orElseThrow(() -> new ResourceNotFoundException("SmartBank account not found: " + targetAccountNum));
 
         Beneficiary beneficiary = new Beneficiary();

@@ -2,8 +2,8 @@ package com.smartbank.service.impl;
 
 import com.smartbank.dto.account.*;
 import com.smartbank.dto.transaction.TransactionDto;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.AtmCard;
-import com.smartbank.entity.BankAccount;
 import com.smartbank.entity.Customer;
 import com.smartbank.entity.Transaction;
 import com.smartbank.enums.TransactionDirection;
@@ -27,19 +27,19 @@ import java.util.*;
 public class AccountServiceImpl implements AccountService {
 
     private final CustomerRepository customerRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final AtmCardRepository atmCardRepository;
     private final TransactionRepository transactionRepository;
     private final NotificationRepository notificationRepository;
 
     public AccountServiceImpl(
             CustomerRepository customerRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             AtmCardRepository atmCardRepository,
             TransactionRepository transactionRepository,
             NotificationRepository notificationRepository) {
         this.customerRepository = customerRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.atmCardRepository = atmCardRepository;
         this.transactionRepository = transactionRepository;
         this.notificationRepository = notificationRepository;
@@ -48,7 +48,7 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional(readOnly = true)
     public AccountSummaryDto getAccountSummary(Long userId) {
-        BankAccount account = getPrimaryAccountByUserId(userId);
+        Account account = getPrimaryAccountByUserId(userId);
         AtmCard card = atmCardRepository.findByAccountId(account.getId()).orElse(null);
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
         BigDecimal todayWithdrawn = transactionRepository.sumAmountByAccountAndTypeSince(
@@ -63,7 +63,7 @@ public class AccountServiceImpl implements AccountService {
     public DashboardSummaryDto getDashboardSummary(Long userId) {
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
-        BankAccount account = getPrimaryAccountByUserId(userId);
+        Account account = getPrimaryAccountByUserId(userId);
         AccountSummaryDto accountSummary = getAccountSummary(userId);
         ProfileDto profile = DtoMapper.toProfileDto(customer, account);
 
@@ -135,7 +135,7 @@ public class AccountServiceImpl implements AccountService {
     public ProfileDto getProfile(Long userId) {
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
-        BankAccount account = getPrimaryAccountByUserId(userId);
+        Account account = getPrimaryAccountByUserId(userId);
         return DtoMapper.toProfileDto(customer, account);
     }
 
@@ -144,12 +144,10 @@ public class AccountServiceImpl implements AccountService {
     public ProfileDto updateProfile(Long userId, UpdateProfileRequest request) {
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
-        customer.setFullName(request.fullName().trim());
-        customer.setPhone(request.phone().trim());
-        customer.setAddress(request.address().trim());
+        customer.updateContactProfile(request.fullName(), request.phone(), request.address());
         Customer savedCustomer = customerRepository.save(customer);
 
-        BankAccount account = getPrimaryAccountByUserId(userId);
+        Account account = getPrimaryAccountByUserId(userId);
         atmCardRepository.findByAccountId(account.getId()).ifPresent(card -> {
             card.setCardHolderName(savedCustomer.getFullName().toUpperCase());
             atmCardRepository.save(card);
@@ -159,10 +157,10 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional(readOnly = true)
-    public BankAccount getPrimaryAccountByUserId(Long userId) {
+    public Account getPrimaryAccountByUserId(Long userId) {
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
-        return bankAccountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
+        return accountRepository.findFirstByCustomerIdOrderByIdAsc(customer.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Bank account not found"));
     }
 }

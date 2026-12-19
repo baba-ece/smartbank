@@ -6,16 +6,16 @@ import com.smartbank.dto.atm.AtmAuthResponse;
 import com.smartbank.dto.atm.ChangePinRequest;
 import com.smartbank.dto.transaction.TransactionDto;
 import com.smartbank.dto.transaction.WithdrawRequest;
+import com.smartbank.entity.Account;
 import com.smartbank.entity.AtmCard;
-import com.smartbank.entity.BankAccount;
 import com.smartbank.entity.User;
 import com.smartbank.enums.AccountStatus;
 import com.smartbank.enums.TransactionChannel;
 import com.smartbank.enums.TransactionType;
 import com.smartbank.exception.AccountInactiveException;
 import com.smartbank.exception.ResourceNotFoundException;
+import com.smartbank.repository.AccountRepository;
 import com.smartbank.repository.AtmCardRepository;
-import com.smartbank.repository.BankAccountRepository;
 import com.smartbank.repository.TransactionRepository;
 import com.smartbank.security.AuthenticatedUser;
 import com.smartbank.security.JwtService;
@@ -32,7 +32,7 @@ import java.util.List;
 public class AtmServiceImpl implements AtmService {
 
     private final AtmCardRepository atmCardRepository;
-    private final BankAccountRepository bankAccountRepository;
+    private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final PinService pinService;
     private final AccountService accountService;
@@ -42,7 +42,7 @@ public class AtmServiceImpl implements AtmService {
 
     public AtmServiceImpl(
             AtmCardRepository atmCardRepository,
-            BankAccountRepository bankAccountRepository,
+            AccountRepository accountRepository,
             TransactionRepository transactionRepository,
             PinService pinService,
             AccountService accountService,
@@ -50,7 +50,7 @@ public class AtmServiceImpl implements AtmService {
             JwtService jwtService,
             AuditLogService auditLogService) {
         this.atmCardRepository = atmCardRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.pinService = pinService;
         this.accountService = accountService;
@@ -64,18 +64,18 @@ public class AtmServiceImpl implements AtmService {
     public AtmAuthResponse authenticateAtm(AtmAuthRequest request) {
         String input = request.cardOrAccountNumber().replaceAll("\\s+", "");
         AtmCard card = atmCardRepository.findByCardNumber(input)
-                .or(() -> bankAccountRepository.findByAccountNumber(input)
+                .or(() -> accountRepository.findByAccountNumber(input)
                         .flatMap(acc -> atmCardRepository.findByAccountId(acc.getId())))
                 .orElseThrow(() -> new ResourceNotFoundException("Card or account number not recognized"));
 
-        BankAccount account = card.getAccount();
+        Account account = card.getAccount();
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new AccountInactiveException("Account is " + account.getStatus() + " and cannot access ATM services");
         }
 
         pinService.verifyPin(card, request.pin());
 
-        User user = account.getCustomer().getUser();
+        User user = account.getCustomer();
         AuthenticatedUser authUser = new AuthenticatedUser(user);
         String atmToken = jwtService.generateAtmSessionToken(authUser, card.getCardNumber());
 

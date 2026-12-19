@@ -1,6 +1,7 @@
 package com.smartbank.repository;
 
 import com.smartbank.entity.Transaction;
+import com.smartbank.enums.TransactionStatus;
 import com.smartbank.enums.TransactionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -56,12 +57,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     @Query("SELECT COUNT(t) FROM Transaction t WHERE t.account.id = :accountId " +
            "AND t.direction = com.smartbank.enums.TransactionDirection.DEBIT " +
+           "AND t.status = com.smartbank.enums.TransactionStatus.SUCCESS " +
            "AND t.createdAt >= :since")
     long countRecentDebits(@Param("accountId") Long accountId, @Param("since") LocalDateTime since);
 
     @Query("SELECT t FROM Transaction t JOIN FETCH t.account a " +
            "WHERE (:suspiciousOnly = false OR t.flaggedSuspicious = true) " +
            "AND (:type IS NULL OR t.transactionType = :type) " +
+           "AND (:status IS NULL OR t.status = :status) " +
            "AND (:query IS NULL OR :query = '' " +
            "OR LOWER(t.transactionRef) LIKE LOWER(CONCAT('%', :query, '%')) " +
            "OR a.accountNumber LIKE CONCAT('%', :query, '%')) " +
@@ -69,10 +72,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Page<Transaction> searchAllTransactions(
             @Param("suspiciousOnly") boolean suspiciousOnly,
             @Param("type") TransactionType type,
+            @Param("status") TransactionStatus status,
             @Param("query") String query,
             Pageable pageable);
 
     long countByFlaggedSuspiciousTrue();
+
+    long countByStatus(TransactionStatus status);
 
     List<Transaction> findByAccountIdAndCreatedAtAfterOrderByCreatedAtAsc(Long accountId, LocalDateTime after);
 }

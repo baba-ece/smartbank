@@ -39,7 +39,7 @@ public final class DtoMapper {
     }
 
     public static AccountSummaryDto toAccountSummary(
-            BankAccount account,
+            Account account,
             AtmCard card,
             BigDecimal todayWithdrawn,
             BigDecimal todayTransferred) {
@@ -64,11 +64,11 @@ public final class DtoMapper {
         );
     }
 
-    public static ProfileDto toProfileDto(Customer c, BankAccount account) {
+    public static ProfileDto toProfileDto(Customer c, Account account) {
         return new ProfileDto(
                 c.getCustomerId(),
                 c.getFullName(),
-                c.getUser().getEmail(),
+                c.getEmail(),
                 c.getPhone(),
                 c.getAddress(),
                 c.getDateOfBirth(),
@@ -106,12 +106,12 @@ public final class DtoMapper {
         );
     }
 
-    public static AdminCustomerDto toAdminCustomerDto(Customer c, BankAccount account) {
+    public static AdminCustomerDto toAdminCustomerDto(Customer c, Account account) {
         return new AdminCustomerDto(
                 c.getId(),
                 c.getCustomerId(),
                 c.getFullName(),
-                c.getUser().getEmail(),
+                c.getEmail(),
                 c.getPhone(),
                 c.getAddress(),
                 c.getKycStatus(),
@@ -120,7 +120,7 @@ public final class DtoMapper {
                 account != null ? account.getAccountType().name() : null,
                 account != null ? account.getBalance() : BigDecimal.ZERO,
                 account != null ? account.getStatus().name() : "NONE",
-                c.getUser().isEnabled(),
+                c.isEnabled(),
                 c.getCreatedAt()
         );
     }
