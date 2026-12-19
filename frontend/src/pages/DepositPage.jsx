@@ -38,27 +38,27 @@ export default function DepositPage() {
       <div className="max-w-xl mx-auto">
         <div className="card">
           <div className="flex items-center gap-3 mb-5">
-            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
+            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
               <ArrowDownCircle className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900">Cash Deposit</h1>
-              <p className="text-xs text-slate-500">Simulate instant cash deposit into your primary SmartBank account</p>
+              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Cash Deposit</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Simulate instant cash deposit into your primary SmartBank account</p>
             </div>
           </div>
 
-          {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+          {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">{error}</div>}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-2">Quick Amount</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">Quick Amount</label>
               <div className="flex flex-wrap gap-2">
                 {QUICK_AMOUNTS.map((val) => (
                   <button
                     key={val}
                     type="button"
                     onClick={() => setAmount(String(val))}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-bank-blue hover:text-bank-blue"
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-bank-blue hover:text-bank-blue dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-300"
                   >
                     ₹{val.toLocaleString('en-IN')}
                   </button>
@@ -67,7 +67,7 @@ export default function DepositPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Deposit Amount (INR) *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Deposit Amount (INR) *</label>
               <input
                 type="number"
                 required
@@ -82,7 +82,7 @@ export default function DepositPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Remarks (Optional)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Remarks (Optional)</label>
               <input
                 maxLength={200}
                 value={remarks}

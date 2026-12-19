@@ -81,21 +81,21 @@ export default function PinManagementPage() {
           {card && (
             <div className="card space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-500">Card Status</span>
+                <span className="text-slate-500 dark:text-slate-400">Card Status</span>
                 <span className={`rounded-full border px-2 py-0.5 font-bold ${statusBadgeClass(card.cardStatus)}`}>
                   {card.cardStatus}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">PIN Configured</span>
-                <span className="font-semibold text-slate-900">{card.pinSet ? 'Yes (BCrypt Encrypted)' : 'Not Yet Set'}</span>
+                <span className="text-slate-500 dark:text-slate-400">PIN Configured</span>
+                <span className="font-semibold text-slate-900 dark:text-slate-100">{card.pinSet ? 'Yes (BCrypt Encrypted)' : 'Not Yet Set'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Failed PIN Attempts</span>
-                <span className="font-semibold text-slate-900">{card.failedPinAttempts} / 3</span>
+                <span className="text-slate-500 dark:text-slate-400">Failed PIN Attempts</span>
+                <span className="font-semibold text-slate-900 dark:text-slate-100">{card.failedPinAttempts} / 3</span>
               </div>
               {card.pinLockedUntil && (
-                <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-2.5 text-rose-700 font-medium">
+                <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-2.5 text-rose-700 font-medium dark:bg-rose-500/15 dark:text-rose-300">
                   <ShieldAlert className="h-4 w-4" /> Locked until {new Date(card.pinLockedUntil).toLocaleTimeString()}
                 </div>
               )}
@@ -105,19 +105,19 @@ export default function PinManagementPage() {
 
         <div className="card">
           <div className="flex items-center gap-2 mb-4">
-            <KeyRound className="h-5 w-5 text-bank-blue" />
-            <h1 className="text-lg font-bold text-slate-900">
+            <KeyRound className="h-5 w-5 text-bank-blue dark:text-blue-300" />
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
               {loading ? 'Loading...' : card?.pinSet ? 'Change ATM PIN' : 'Set Initial ATM PIN'}
             </h1>
           </div>
 
-          {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>}
-          {success && <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">{success}</div>}
+          {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">{error}</div>}
+          {success && <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">{success}</div>}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {card?.pinSet ? (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Current 4-Digit PIN *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Current 4-Digit PIN *</label>
                 <input
                   type="password"
                   required
@@ -131,7 +131,7 @@ export default function PinManagementPage() {
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Account Login Password *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Login Password *</label>
                 <input
                   type="password"
                   required
@@ -144,7 +144,7 @@ export default function PinManagementPage() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">New 4-Digit PIN *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">New 4-Digit PIN *</label>
               <input
                 type="password"
                 required
@@ -158,7 +158,7 @@ export default function PinManagementPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm New 4-Digit PIN *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Confirm New 4-Digit PIN *</label>
               <input
                 type="password"
                 required

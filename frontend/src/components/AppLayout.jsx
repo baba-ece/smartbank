@@ -6,6 +6,7 @@ import {
   MonitorSmartphone, ShieldCheck, Activity
 } from 'lucide-react';
 import SmartBankLogo from './SmartBankLogo';
+import ThemeToggle from './ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 
 const CUSTOMER_NAV = [
@@ -41,7 +42,7 @@ export default function AppLayout({ children, unreadCount = 0 }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-slate-50 transition-colors duration-200 dark:bg-slate-950 flex">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -121,34 +122,35 @@ export default function AppLayout({ children, unreadCount = 0 }) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3.5 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3.5 backdrop-blur transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/90 sm:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 lg:hidden"
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 lg:hidden dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-sm font-semibold text-slate-500">
+              <h1 className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                 {isAdmin ? 'SmartBank Operations Console' : 'Welcome back,'}
               </h1>
-              <p className="text-base font-bold text-slate-900">{user?.fullName}</p>
+              <p className="text-base font-bold text-slate-900 dark:text-white">{user?.fullName}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             {!isAdmin && (
               <>
                 <NavLink
                   to="/atm"
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
                 >
                   <MonitorSmartphone className="h-3.5 w-3.5" /> Virtual ATM
                 </NavLink>
                 <NavLink
                   to="/notifications"
-                  className="relative rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+                  className="relative rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (

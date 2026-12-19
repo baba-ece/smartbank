@@ -8,20 +8,22 @@ import {
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import AppLayout from '../components/AppLayout';
 import apiClient, { extractError } from '../api/client';
+import { useTheme } from '../context/ThemeContext';
 import { formatCurrency, formatDateTime, statusBadgeClass } from '../utils/format';
 
 const QUICK_ACTIONS = [
-  { to: '/balance', label: 'Check Balance', icon: Wallet, color: 'bg-blue-50 text-bank-blue' },
-  { to: '/transfer', label: 'Money Transfer', icon: ArrowLeftRight, color: 'bg-indigo-50 text-indigo-700' },
-  { to: '/deposit', label: 'Deposit Money', icon: ArrowDownCircle, color: 'bg-emerald-50 text-emerald-700' },
-  { to: '/withdraw', label: 'Withdraw Money', icon: ArrowUpCircle, color: 'bg-amber-50 text-amber-700' },
-  { to: '/mini-statement', label: 'Mini Statement', icon: FileText, color: 'bg-sky-50 text-sky-700' },
-  { to: '/transactions', label: 'Transaction History', icon: History, color: 'bg-violet-50 text-violet-700' },
-  { to: '/pin', label: 'Change PIN', icon: KeyRound, color: 'bg-rose-50 text-rose-700' },
-  { to: '/profile', label: 'Profile Management', icon: UserCircle, color: 'bg-slate-100 text-slate-700' }
+  { to: '/balance', label: 'Check Balance', icon: Wallet, color: 'bg-blue-50 text-bank-blue dark:bg-blue-500/15 dark:text-blue-300' },
+  { to: '/transfer', label: 'Money Transfer', icon: ArrowLeftRight, color: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' },
+  { to: '/deposit', label: 'Deposit Money', icon: ArrowDownCircle, color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  { to: '/withdraw', label: 'Withdraw Money', icon: ArrowUpCircle, color: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
+  { to: '/mini-statement', label: 'Mini Statement', icon: FileText, color: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },
+  { to: '/transactions', label: 'Transaction History', icon: History, color: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' },
+  { to: '/pin', label: 'Change PIN', icon: KeyRound, color: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
+  { to: '/profile', label: 'Profile Management', icon: UserCircle, color: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }
 ];
 
 export default function CustomerDashboardPage() {
+  const { isDark } = useTheme();
   const [data, setData] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
   const [showFullAccount, setShowFullAccount] = useState(false);
@@ -41,7 +43,7 @@ export default function CustomerDashboardPage() {
   if (loading) {
     return (
       <AppLayout>
-        <div className="py-20 text-center text-sm text-slate-500">Loading your SmartBank dashboard...</div>
+        <div className="py-20 text-center text-sm text-slate-500 dark:text-slate-400">Loading your SmartBank dashboard...</div>
       </AppLayout>
     );
   }
@@ -49,7 +51,7 @@ export default function CustomerDashboardPage() {
   if (error || !data) {
     return (
       <AppLayout>
-        <div className="card border-rose-200 bg-rose-50 text-rose-700 text-sm">{error || 'Unable to load account'}</div>
+        <div className="card border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 text-sm">{error || 'Unable to load account'}</div>
       </AppLayout>
     );
   }
@@ -113,22 +115,22 @@ export default function CustomerDashboardPage() {
           <div className="grid gap-4">
             <div className="card flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Income</p>
-                <p className="mt-1 text-2xl font-extrabold text-emerald-700">{formatCurrency(monthlyIncome)}</p>
-                <p className="mt-1 text-xs text-slate-400">Credits this month</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Income</p>
+                <p className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">{formatCurrency(monthlyIncome)}</p>
+                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Credits this month</p>
               </div>
-              <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-600">
+              <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
                 <TrendingUp className="h-6 w-6" />
               </div>
             </div>
 
             <div className="card flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Spending</p>
-                <p className="mt-1 text-2xl font-extrabold text-rose-700">{formatCurrency(monthlySpending)}</p>
-                <p className="mt-1 text-xs text-slate-400">Debits & transfers this month</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Spending</p>
+                <p className="mt-1 text-2xl font-extrabold text-rose-700 dark:text-rose-400">{formatCurrency(monthlySpending)}</p>
+                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Debits & transfers this month</p>
               </div>
-              <div className="rounded-2xl bg-rose-50 p-3 text-rose-600">
+              <div className="rounded-2xl bg-rose-50 p-3 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
                 <TrendingDown className="h-6 w-6" />
               </div>
             </div>
@@ -138,8 +140,8 @@ export default function CustomerDashboardPage() {
         {/* 8 Quick Actions */}
         <div className="card">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Quick Banking Actions</h2>
-            <Link to="/atm" className="text-xs font-bold text-bank-blue hover:underline">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Quick Banking Actions</h2>
+            <Link to="/atm" className="text-xs font-bold text-bank-blue hover:underline dark:text-blue-300">
               Open Virtual ATM Mode →
             </Link>
           </div>
@@ -150,12 +152,12 @@ export default function CustomerDashboardPage() {
                 <Link
                   key={action.to}
                   to={action.to}
-                  className="group flex flex-col items-center rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 text-center transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-sm"
+                  className="group flex flex-col items-center rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 text-center transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-blue-500/40 dark:hover:bg-slate-800"
                 >
                   <div className={`mb-2.5 rounded-xl p-2.5 ${action.color}`}>
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-700 group-hover:text-bank-blue">
+                  <span className="text-xs font-semibold text-slate-700 group-hover:text-bank-blue dark:text-slate-300 dark:group-hover:text-blue-300">
                     {action.label}
                   </span>
                 </Link>
@@ -167,16 +169,23 @@ export default function CustomerDashboardPage() {
         {/* Chart + Recent Transactions */}
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="card lg:col-span-2">
-            <h2 className="text-base font-bold text-slate-900">Income vs Expense (6 Months)</h2>
-            <p className="text-xs text-slate-500 mb-4">Real-time ledger analytics</p>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Income vs Expense (6 Months)</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Real-time ledger analytics</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="income" name="Income" fill="#0B3C8A" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#334155' : '#e2e8f0'} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#475569' }} />
+                  <YAxis tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                      borderColor: isDark ? '#334155' : '#e2e8f0',
+                      color: isDark ? '#f1f5f9' : '#0f172a',
+                      borderRadius: '0.75rem'
+                    }}
+                  />
+                  <Bar dataKey="income" name="Income" fill={isDark ? '#3b82f6' : '#0B3C8A'} radius={[6, 6, 0, 0]} />
                   <Bar dataKey="expense" name="Expense" fill="#D4AF37" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -186,33 +195,33 @@ export default function CustomerDashboardPage() {
           <div className="card lg:col-span-3">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Recent Transactions</h2>
-                <p className="text-xs text-slate-500">Latest account activity</p>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Transactions</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Latest account activity</p>
               </div>
-              <Link to="/transactions" className="text-xs font-semibold text-bank-blue hover:underline">
+              <Link to="/transactions" className="text-xs font-semibold text-bank-blue hover:underline dark:text-blue-300">
                 View All
               </Link>
             </div>
 
             {recentTransactions.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-400">No transactions recorded yet.</p>
+              <p className="py-10 text-center text-sm text-slate-400 dark:text-slate-500">No transactions recorded yet.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {recentTransactions.map((t) => (
                   <div key={t.id} className="flex items-center justify-between py-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`rounded-xl p-2 ${t.direction === 'CREDIT' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                      <div className={`rounded-xl p-2 ${t.direction === 'CREDIT' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'}`}>
                         {t.direction === 'CREDIT' ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{t.remarks || t.transactionType}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{t.remarks || t.transactionType}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           <span className="font-mono">{t.transactionRef}</span> • {formatDateTime(t.createdAt)}
                         </p>
                       </div>
                     </div>
                     <div className="text-right ml-3">
-                      <p className={`text-sm font-bold ${t.direction === 'CREDIT' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                      <p className={`text-sm font-bold ${t.direction === 'CREDIT' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                         {t.direction === 'CREDIT' ? '+' : '-'}{formatCurrency(t.amount)}
                       </p>
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(t.status)}`}>
@@ -228,16 +237,16 @@ export default function CustomerDashboardPage() {
 
         {/* Announcements */}
         {announcements.length > 0 && (
-          <div className="card bg-gradient-to-r from-amber-50 to-white border-amber-200/80">
+          <div className="card bg-gradient-to-r from-amber-50 to-white border-amber-200/80 dark:from-amber-500/10 dark:to-slate-900 dark:border-amber-500/30">
             <div className="flex items-center gap-2 mb-3">
-              <BellRing className="h-4 w-4 text-amber-600" />
-              <h2 className="text-sm font-bold text-slate-900">Bank Service Announcements</h2>
+              <BellRing className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Bank Service Announcements</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {announcements.map((a) => (
-                <div key={a.id} className="rounded-xl bg-white p-3.5 border border-amber-100">
-                  <p className="text-xs font-bold text-bank-navy">{a.title}</p>
-                  <p className="mt-1 text-xs text-slate-600">{a.content}</p>
+                <div key={a.id} className="rounded-xl bg-white p-3.5 border border-amber-100 dark:bg-slate-800/80 dark:border-slate-700">
+                  <p className="text-xs font-bold text-bank-navy dark:text-amber-300">{a.title}</p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{a.content}</p>
                 </div>
               ))}
             </div>

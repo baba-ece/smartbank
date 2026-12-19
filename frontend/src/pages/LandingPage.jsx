@@ -5,6 +5,7 @@ import {
   BarChart3, CreditCard, BellRing
 } from 'lucide-react';
 import SmartBankLogo from '../components/SmartBankLogo';
+import ThemeToggle from '../components/ThemeToggle';
 import apiClient from '../api/client';
 
 export default function LandingPage() {
@@ -40,16 +41,17 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 transition-colors duration-200 dark:bg-slate-950 flex flex-col">
       {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-8">
           <SmartBankLogo />
-          <div className="flex items-center gap-3">
-            <Link to="/atm" className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
+            <Link to="/atm" className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25">
               <MonitorSmartphone className="h-4 w-4" /> ATM Kiosk
             </Link>
-            <Link to="/admin/login" className="hidden md:inline-flex text-sm font-semibold text-slate-600 hover:text-bank-blue px-3 py-2">
+            <Link to="/admin/login" className="hidden md:inline-flex text-sm font-semibold text-slate-600 hover:text-bank-blue px-3 py-2 dark:text-slate-300 dark:hover:text-blue-300">
               Admin Portal
             </Link>
             <Link to="/login" className="btn-secondary">Sign In</Link>
@@ -111,13 +113,13 @@ export default function LandingPage() {
 
       {/* Live Announcements from MySQL */}
       {announcements.length > 0 && (
-        <section className="border-b border-slate-200 bg-amber-50/70">
+        <section className="border-b border-slate-200 bg-amber-50/70 dark:border-slate-800 dark:bg-amber-500/10">
           <div className="mx-auto max-w-7xl px-4 py-4 sm:px-8 flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950">
               <BellRing className="h-3.5 w-3.5" /> Bank Notice
             </span>
-            <div className="flex-1 text-sm text-slate-700">
-              <span className="font-semibold text-slate-900">{announcements[0].title}:</span> {announcements[0].content}
+            <div className="flex-1 text-sm text-slate-700 dark:text-slate-200">
+              <span className="font-semibold text-slate-900 dark:text-white">{announcements[0].title}:</span> {announcements[0].content}
             </div>
           </div>
         </section>
@@ -126,8 +128,8 @@ export default function LandingPage() {
       {/* Features */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-8 flex-1">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Complete Digital Banking Suite</h2>
-          <p className="mt-2 text-sm text-slate-600">
+          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">Complete Digital Banking Suite</h2>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Built on Spring Boot, Spring Security, MySQL, and React with transactional consistency.
           </p>
         </div>
@@ -137,18 +139,18 @@ export default function LandingPage() {
             const Icon = f.icon;
             return (
               <div key={f.title} className="card hover:shadow-md">
-                <div className="mb-4 inline-flex rounded-xl bg-bank-sky p-3 text-bank-blue">
+                <div className="mb-4 inline-flex rounded-xl bg-bank-sky p-3 text-bank-blue dark:bg-blue-500/15 dark:text-blue-300">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900">{f.title}</h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{f.desc}</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{f.title}</h3>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500 transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         SmartBank Digital Banking & ATM Simulation System • Educational Full-Stack Architecture Project
       </footer>
     </div>

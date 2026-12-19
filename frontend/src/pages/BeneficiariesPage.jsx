@@ -53,16 +53,16 @@ export default function BeneficiariesPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="card lg:col-span-2 h-fit">
           <div className="flex items-center gap-2 mb-4">
-            <Plus className="h-5 w-5 text-bank-blue" />
-            <h2 className="text-lg font-bold text-slate-900">Add Beneficiary</h2>
+            <Plus className="h-5 w-5 text-bank-blue dark:text-blue-300" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Add Beneficiary</h2>
           </div>
 
-          {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>}
-          {success && <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">{success}</div>}
+          {error && <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">{error}</div>}
+          {success && <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">{success}</div>}
 
           <form onSubmit={handleAdd} className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">SmartBank Account Number *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">SmartBank Account Number *</label>
               <input
                 required
                 value={form.accountNumber}
@@ -72,7 +72,7 @@ export default function BeneficiariesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Holder Name *</label>
               <input
                 required
                 value={form.beneficiaryName}
@@ -82,7 +82,7 @@ export default function BeneficiariesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Nickname (Optional)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nickname (Optional)</label>
               <input
                 value={form.nickname}
                 onChange={(e) => setForm({ ...form, nickname: e.target.value })}
@@ -98,23 +98,23 @@ export default function BeneficiariesPage() {
 
         <div className="card lg:col-span-3">
           <div className="flex items-center gap-2 mb-4">
-            <Users className="h-5 w-5 text-bank-blue" />
-            <h1 className="text-lg font-bold text-slate-900">Saved Beneficiaries ({list.length})</h1>
+            <Users className="h-5 w-5 text-bank-blue dark:text-blue-300" />
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white">Saved Beneficiaries ({list.length})</h1>
           </div>
 
           {loading ? (
-            <p className="py-10 text-center text-sm text-slate-400">Loading beneficiaries...</p>
+            <p className="py-10 text-center text-sm text-slate-400 dark:text-slate-500">Loading beneficiaries...</p>
           ) : list.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">No beneficiaries added yet.</p>
+            <p className="py-10 text-center text-sm text-slate-400 dark:text-slate-500">No beneficiaries added yet.</p>
           ) : (
             <div className="space-y-3">
               {list.map((b) => (
-                <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+                <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700 dark:bg-slate-800/50">
                   <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      {b.beneficiaryName} {b.nickname && <span className="text-xs font-normal text-slate-500">({b.nickname})</span>}
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {b.beneficiaryName} {b.nickname && <span className="text-xs font-normal text-slate-500 dark:text-slate-400">({b.nickname})</span>}
                     </p>
-                    <p className="font-mono text-xs text-slate-600">{b.accountNumber} • {b.ifscCode}</p>
+                    <p className="font-mono text-xs text-slate-600 dark:text-slate-400">{b.accountNumber} • {b.ifscCode}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Link to={`/transfer?to=${b.accountNumber}`} className="btn-secondary py-1.5 px-3 text-xs">
@@ -122,7 +122,7 @@ export default function BeneficiariesPage() {
                     </Link>
                     <button
                       onClick={() => handleRemove(b.id)}
-                      className="rounded-xl border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                      className="rounded-xl border border-rose-200 p-2 text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-400 dark:hover:bg-rose-500/15"
                       title="Remove Beneficiary"
                     >
                       <Trash2 className="h-4 w-4" />

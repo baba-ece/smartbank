@@ -4,6 +4,7 @@ import { KeyRound, ShieldCheck, ArrowRight } from 'lucide-react';
 import apiClient, { extractError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import SmartBankLogo from '../components/SmartBankLogo';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function LoginPage({ adminMode = false }) {
   const { saveSession } = useAuth();
@@ -73,42 +74,45 @@ export default function LoginPage({ adminMode = false }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4">
+    <div className="min-h-screen bg-slate-50 transition-colors duration-200 dark:bg-slate-950 flex flex-col justify-center py-12 px-4">
       <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between gap-3">
           <Link to="/"><SmartBankLogo /></Link>
-          <Link
-            to={adminMode ? '/login' : '/admin/login'}
-            className="text-xs font-semibold text-bank-blue hover:underline"
-          >
-            {adminMode ? 'Customer Login' : 'Admin Portal'}
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle compact />
+            <Link
+              to={adminMode ? '/login' : '/admin/login'}
+              className="text-xs font-semibold text-bank-blue hover:underline dark:text-blue-300"
+            >
+              {adminMode ? 'Customer Login' : 'Admin Portal'}
+            </Link>
+          </div>
         </div>
 
         <div className="card">
-          <div className="flex items-center gap-2 text-bank-blue mb-2">
+          <div className="flex items-center gap-2 text-bank-blue dark:text-blue-300 mb-2">
             {adminMode ? <ShieldCheck className="h-5 w-5 text-amber-500" /> : <KeyRound className="h-5 w-5" />}
             <span className="text-xs font-bold uppercase tracking-wider">
               {adminMode ? 'Administrator Access' : 'Customer Internet Banking'}
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             {adminMode ? 'Admin Sign In' : 'Sign In to SmartBank'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {adminMode
               ? 'Use your Employee ID or Admin Email to monitor operations.'
               : 'Enter your Account Number, Customer ID (e.g. SB100001), or Email.'}
           </p>
 
           {expired && (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
               Your session has expired. Please sign in again.
             </div>
           )}
 
           {error && (
-            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">
               {error}
             </div>
           )}
@@ -116,7 +120,7 @@ export default function LoginPage({ adminMode = false }) {
           {!showForgot ? (
             <form onSubmit={handleLogin} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {adminMode ? 'Employee ID / Email' : 'Account No / Customer ID / Email'}
                 </label>
                 <input
@@ -130,12 +134,12 @@ export default function LoginPage({ adminMode = false }) {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">Password</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Password</label>
                   {!adminMode && (
                     <button
                       type="button"
                       onClick={() => { setShowForgot(true); setError(''); }}
-                      className="text-xs font-semibold text-bank-blue hover:underline"
+                      className="text-xs font-semibold text-bank-blue hover:underline dark:text-blue-300"
                     >
                       Forgot Password?
                     </button>
@@ -158,8 +162,8 @@ export default function LoginPage({ adminMode = false }) {
           ) : (
             <div className="mt-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">Forgot Password Recovery</h2>
-                <button onClick={() => setShowForgot(false)} className="text-xs text-slate-500 hover:underline">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Forgot Password Recovery</h2>
+                <button onClick={() => setShowForgot(false)} className="text-xs text-slate-500 hover:underline dark:text-slate-400">
                   Back to Login
                 </button>
               </div>
@@ -177,7 +181,7 @@ export default function LoginPage({ adminMode = false }) {
                 </form>
               ) : (
                 <form onSubmit={handleResetPassword} className="space-y-3">
-                  <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
+                  <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-200">
                     <p className="font-semibold">{resetMsg}</p>
                     <p className="mt-1 font-mono break-all">Token: {simToken}</p>
                   </div>
@@ -197,13 +201,13 @@ export default function LoginPage({ adminMode = false }) {
           )}
 
           {/* Demo Credentials Helper */}
-          <div className="mt-6 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600">
-            <p className="font-bold text-slate-800 mb-1.5">Seeded Demo Credentials:</p>
+          <div className="mt-6 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-300">
+            <p className="font-bold text-slate-800 dark:text-slate-100 mb-1.5">Seeded Demo Credentials:</p>
             {adminMode ? (
               <button
                 type="button"
                 onClick={() => { setIdentifier('ADMIN001'); setPassword('Admin@123'); }}
-                className="text-left hover:text-bank-blue font-medium"
+                className="text-left hover:text-bank-blue font-medium dark:hover:text-blue-300"
               >
                 Admin: <span className="font-mono">ADMIN001</span> / <span className="font-mono">Admin@123</span> (click to fill)
               </button>
@@ -212,14 +216,14 @@ export default function LoginPage({ adminMode = false }) {
                 <button
                   type="button"
                   onClick={() => { setIdentifier('SB100001'); setPassword('Customer@123'); }}
-                  className="block text-left hover:text-bank-blue font-medium"
+                  className="block text-left hover:text-bank-blue font-medium dark:hover:text-blue-300"
                 >
                   Customer 1: <span className="font-mono">SB100001</span> / <span className="font-mono">Customer@123</span> (PIN: 1234)
                 </button>
                 <button
                   type="button"
                   onClick={() => { setIdentifier('SB100002'); setPassword('Customer@123'); }}
-                  className="block text-left hover:text-bank-blue font-medium"
+                  className="block text-left hover:text-bank-blue font-medium dark:hover:text-blue-300"
                 >
                   Customer 2: <span className="font-mono">SB100002</span> / <span className="font-mono">Customer@123</span> (PIN: 4321)
                 </button>
@@ -228,9 +232,9 @@ export default function LoginPage({ adminMode = false }) {
           </div>
 
           {!adminMode && (
-            <p className="mt-5 text-center text-xs text-slate-500">
+            <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
               New to SmartBank?{' '}
-              <Link to="/register" className="font-semibold text-bank-blue hover:underline">
+              <Link to="/register" className="font-semibold text-bank-blue hover:underline dark:text-blue-300">
                 Open an Account
               </Link>
             </p>

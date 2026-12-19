@@ -71,18 +71,18 @@ export default function TransferPage() {
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="card">
           <div className="flex items-center gap-3 mb-5">
-            <div className="rounded-xl bg-blue-50 p-3 text-bank-blue">
+            <div className="rounded-xl bg-blue-50 p-3 text-bank-blue dark:bg-blue-500/15 dark:text-blue-300">
               <ArrowLeftRight className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900">Fund Transfer</h1>
-              <p className="text-xs text-slate-500">Atomic instant account-to-account transfer with beneficiary verification</p>
+              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Fund Transfer</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Atomic instant account-to-account transfer with beneficiary verification</p>
             </div>
           </div>
 
           {beneficiaries.length > 0 && (
             <div className="mb-5">
-              <label className="block text-xs font-semibold text-slate-700 mb-2">Quick Select Saved Beneficiary</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">Quick Select Saved Beneficiary</label>
               <div className="flex flex-wrap gap-2">
                 {beneficiaries.map((b) => (
                   <button
@@ -92,7 +92,7 @@ export default function TransferPage() {
                       setAccountNumber(b.accountNumber);
                       handleVerify(b.accountNumber);
                     }}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-bank-blue hover:text-bank-blue"
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-bank-blue hover:text-bank-blue dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-blue-300"
                   >
                     {b.nickname || b.beneficiaryName} ({b.maskedAccountNumber})
                   </button>
@@ -101,11 +101,11 @@ export default function TransferPage() {
             </div>
           )}
 
-          {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+          {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">{error}</div>}
 
           <form onSubmit={handleTransfer} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Beneficiary Account Number *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Beneficiary Account Number *</label>
               <div className="flex gap-2">
                 <input
                   required
@@ -129,8 +129,8 @@ export default function TransferPage() {
             </div>
 
             {verifiedInfo && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-900">
-                <div className="flex items-center gap-2 font-bold text-emerald-800 mb-1">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200">
+                <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300 mb-1">
                   <CheckCircle2 className="h-4 w-4" /> Beneficiary Verified
                 </div>
                 <p>Account Holder: <span className="font-bold">{verifiedInfo.accountHolderName}</span></p>
@@ -141,7 +141,7 @@ export default function TransferPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Amount (INR) *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount (INR) *</label>
                 <input
                   type="number"
                   required
@@ -156,7 +156,7 @@ export default function TransferPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">4-Digit ATM PIN *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">4-Digit ATM PIN *</label>
                 <input
                   type="password"
                   required
@@ -171,7 +171,7 @@ export default function TransferPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Transfer Remarks</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Transfer Remarks</label>
               <input
                 maxLength={200}
                 value={remarks}

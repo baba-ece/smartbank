@@ -6,6 +6,7 @@ import LandingPage from '../pages/LandingPage';
 import AtmSimulationPage from '../pages/AtmSimulationPage';
 import LoginPage from '../pages/LoginPage';
 import { AuthProvider } from '../context/AuthContext';
+import { ThemeProvider } from '../context/ThemeContext';
 
 vi.mock('../api/client', () => ({
   default: {
@@ -52,5 +53,25 @@ describe('SmartBank Frontend Components', () => {
     fireEvent.click(screen.getByText(/Demo Card 1/i));
     fireEvent.click(screen.getByText(/Insert Card & Proceed/i));
     expect(screen.getByText(/Enter Your 4-Digit ATM PIN/i)).toBeInTheDocument();
+  });
+
+  it('toggles between light and dark mode using ThemeToggle', async () => {
+    document.documentElement.classList.remove('dark');
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <LandingPage />
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    const toggleToDark = await screen.findByRole('button', { name: /switch to dark mode/i });
+    fireEvent.click(toggleToDark);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(screen.getByRole('button', { name: /switch to light mode/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /switch to light mode/i }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(screen.getByRole('button', { name: /switch to dark mode/i })).toBeInTheDocument();
   });
 });

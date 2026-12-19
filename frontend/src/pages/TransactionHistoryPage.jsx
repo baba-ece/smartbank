@@ -58,12 +58,12 @@ export default function TransactionHistoryPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">Transaction History</h1>
-            <p className="text-xs text-slate-500">Filter by date, type, or Transaction ID and export official statements</p>
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Transaction History</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Filter by date, type, or Transaction ID and export official statements</p>
           </div>
           <div className="flex gap-2">
             <button onClick={() => handleExport('csv')} className="btn-secondary">
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Export CSV
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Export CSV
             </button>
             <button onClick={() => handleExport('pdf')} className="btn-primary">
               <Download className="h-4 w-4" /> Export PDF
@@ -113,11 +113,11 @@ export default function TransactionHistoryPage() {
           </button>
         </div>
 
-        {error && <div className="card border-rose-200 bg-rose-50 text-sm text-rose-700">{error}</div>}
+        {error && <div className="card border-rose-200 bg-rose-50 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">{error}</div>}
 
         <div className="card overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700">
               <tr>
                 <th className="px-4 py-3.5">Date</th>
                 <th className="px-4 py-3.5">Txn Ref</th>
@@ -128,33 +128,33 @@ export default function TransactionHistoryPage() {
                 <th className="px-4 py-3.5 text-right">Balance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400">Loading transactions...</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400 dark:text-slate-500">Loading transactions...</td></tr>
               ) : data.content.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400">No matching transactions found.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400 dark:text-slate-500">No matching transactions found.</td></tr>
               ) : data.content.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(t.createdAt)}</td>
-                  <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">{t.transactionRef}</td>
-                  <td className="px-4 py-3 text-xs font-semibold text-slate-700">{t.transactionType}</td>
-                  <td className="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">{t.remarks || '-'}</td>
+                <tr key={t.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{formatDateTime(t.createdAt)}</td>
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">{t.transactionRef}</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-300">{t.transactionType}</td>
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400 max-w-xs truncate">{t.remarks || '-'}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass(t.status)}`}>
                       {t.channel}
                     </span>
                   </td>
-                  <td className={`px-4 py-3 text-right font-bold ${t.direction === 'CREDIT' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  <td className={`px-4 py-3 text-right font-bold ${t.direction === 'CREDIT' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                     {t.direction === 'CREDIT' ? '+' : '-'}{formatCurrency(t.amount)}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900">{formatCurrency(t.balanceAfter)}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100">{formatCurrency(t.balanceAfter)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           {data.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
               <span>Page {page + 1} of {data.totalPages} ({data.totalElements} records)</span>
               <div className="flex gap-2">
                 <button disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="btn-secondary py-1.5 px-3 text-xs">

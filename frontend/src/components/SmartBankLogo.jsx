@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function SmartBankLogo({ light = false, size = 'md' }) {
   const iconSize = size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
-  const textClass = light ? 'text-white' : 'text-bank-navy';
+  const textClass = light ? 'text-white' : 'text-bank-navy dark:text-white';
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
